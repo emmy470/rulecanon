@@ -15,10 +15,10 @@
 
 ## 安装
 
-需要 Python 3.11 或更新版本。用 [pipx](https://pipx.pypa.io/stable/) 安装 [GitHub Release `v0.2.0`](https://github.com/emmy470/rulecanon/releases/tag/v0.2.0)：
+需要 Python 3.11 或更新版本。使用 pipx 安装 `v0.2.1`。[GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.2.1)
 
 ```console
-pipx install https://github.com/emmy470/rulecanon/releases/download/v0.2.0/rulecanon-0.2.0-py3-none-any.whl
+pipx install https://github.com/emmy470/rulecanon/releases/download/v0.2.1/rulecanon-0.2.1-py3-none-any.whl
 rulecanon --version
 ```
 
@@ -91,7 +91,7 @@ rulecanon import AGENTS.md --write --source "review draft.yaml"
 
 [最小 `agents.yaml` 示例](examples/minimal/agents.yaml)使用合成数据。默认生成 `agents`、`claude`；用 `targets` 选择其他目标。未指定 `--out-dir` 时，输出与规则源位于同一项目目录。`diff`、`generate --dry-run` 和 `generate --check` 都不写文件。
 
-`generate` 默认保留没有生成标记的文件。先运行 `diff` 审阅并迁入原有规则。显式 `generate --force` 才可替换这些文件，源配置始终受保护。当前源码会将停用目标、删除或重命名 Cursor 规则后遗留的托管文件标为 `obsolete`，由维护者审阅并手动清理。
+`generate` 默认保留没有生成标记的文件。先运行 `diff` 审阅并迁入原有规则。显式 `generate --force` 才可替换这些文件，源配置始终受保护。自 `v0.2.1` 起，停用目标或删除、重命名 Cursor 规则后，检查会将遗留的托管文件标为 `obsolete`，由维护者审阅并手动清理。
 
 | 目标 ID | 生成路径 |
 |---|---|
@@ -123,7 +123,7 @@ lint:
   token_limit: 4000
 ```
 
-冲突检测匹配明确的中英文互斥表达。当前源码会在同一条规则内和共同适用目标的规则之间比较相同的指令对象。不同的非全局 glob 不做重叠推断。
+冲突检测匹配明确的中英文互斥表达。自 `v0.2.1` 起，检查会在同一条规则内和共同适用目标的规则之间比较相同的指令对象。不同的非全局 glob 不做重叠推断。
 
 ## CI 集成
 
@@ -143,7 +143,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: emmy470/rulecanon@6ad6af4378bc34ece0b795ae0d4415648e6116b9
+      - uses: emmy470/rulecanon@53b49fdfdda6999776b3e70304622ed398145c14
         with:
           source: agents.yaml
           # out-dir: .                  # 默认使用源文件所在目录
