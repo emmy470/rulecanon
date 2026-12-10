@@ -15,14 +15,14 @@
 
 ## 安装
 
-需要 Python 3.11 或更新版本。使用 pipx 安装 `v0.2.1`。[GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.2.1)
+需要 Python 3.11 或更新版本。使用 pipx 从 [GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.2.2) 安装 `v0.2.2`：
 
 ```console
-pipx install https://github.com/emmy470/rulecanon/releases/download/v0.2.1/rulecanon-0.2.1-py3-none-any.whl
+pipx install https://github.com/emmy470/rulecanon/releases/download/v0.2.2/rulecanon-0.2.2-py3-none-any.whl
 rulecanon --version
 ```
 
-已通过 pipx 安装旧版时，可在上述安装命令中加入 `--force` 更新。也可通过 `pipx install rulecanon` 从 PyPI 安装；旧版 `0.1.0` 尚不包含 `import`。
+已通过 pipx 安装旧版时，可在上述安装命令中加入 `--force` 更新。也可通过 `pipx install rulecanon` 从 PyPI 安装；用 `rulecanon --version` 确认是否已达到所需功能的版本。
 
 如需从源码开发，在仓库根目录用 [uv](https://docs.astral.sh/uv/) 同步开发环境：
 
@@ -62,13 +62,24 @@ rulecanon generate --out-dir .tmp/rulecanon-review
 rulecanon check --out-dir .tmp/rulecanon-review
 ```
 
-第一条命令仅把 YAML 预览输出到终端，包含原规则正文。`--write` 才会新建 `agents.yaml`，即使同名文件存在也不覆盖；原 Markdown 全程保持原样。可显式选择同一目录里的一个或两个文件，也可用 `--source` 指定新的规则源路径：
+第一条命令仅把 YAML 预览输出到终端，包含原规则正文。`--write` 才会新建 `agents.yaml`，即使同名文件存在也不覆盖；原 Markdown 全程保持原样。可显式选择同一项目下的规则文件，也可用 `--source` 指定新的规则源路径：
 
 ```console
 rulecanon import AGENTS.md --write --source "review draft.yaml"
 ```
 
-导入默认只看当前目录的 `AGENTS.md` 和 `CLAUDE.md`；显式传文件路径时，默认在输入目录新建规则源。常见一级、二级标题会拆成规则条目，并保留每份文件的正文、章节顺序和原适用目标。导入不会展开 `@` 引用、推断目录作用域或合并两份规则，也不保证生成后的排版逐字一致。请先审核规则源和独立目录的生成结果，再决定哪些规则可共用、是否接管旧文件。
+导入默认只看当前目录的 `AGENTS.md` 和 `CLAUDE.md`；显式传文件路径时，默认在所属项目根目录新建规则源。常见一级、二级标题会拆成规则条目，并保留每份文件的正文、章节顺序和原适用目标。导入不会展开 `@` 引用、推断目录作用域或自动合并规则，也不保证生成后的排版逐字一致。请先审核规则源和独立目录的生成结果，再决定哪些规则可共用、是否接管旧文件。
+
+### GitHub Copilot（`v0.2.2` 起）
+
+Copilot 的项目级规则须显式选择。可单独导入，或在同一条命令中列出同项目其他已有的规则文件：
+
+```console
+rulecanon import .github/copilot-instructions.md
+rulecanon import .github/copilot-instructions.md --write
+```
+
+命令默认在项目根（不是 `.github`）新建 `agents.yaml`。导入的规则仅适用于 `copilot`，生成到 `.github/copilot-instructions.md`；不扫描 `.github/instructions/` 的作用域规则。已有 `agents.yaml` 时先预览，或用 `--source` 输出另一份草稿审阅。
 
 ## 它解决什么问题
 
