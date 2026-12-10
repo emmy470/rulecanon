@@ -2,7 +2,9 @@
 
 本文记录 rulecanon 面向使用者的版本变更。
 
-## [Unreleased]
+## [0.2.1] - 2026-12-10
+
+补丁版修复了漂移、冲突和危险指令检查中的三个问题。[GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.2.1) · [PyPI](https://pypi.org/project/rulecanon/0.2.1/)
 
 ### 修复
 
