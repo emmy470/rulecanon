@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">rulecanon</title>
+  <desc id="desc">A rule sheet with a verification check mark.</desc>
+  <defs>
+    <linearGradient id="tile" x1="12" y1="12" x2="244" y2="244" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#33276b"/>
+      <stop offset="1" stop-color="#17172e"/>
+    </linearGradient>
+  </defs>
+  <rect x="12" y="12" width="232" height="232" rx="54" fill="url(#tile)" stroke="#524584" stroke-width="4"/>
+  <path d="M82 57h61l34 34v80a14 14 0 0 1-14 14H82a14 14 0 0 1-14-14V71a14 14 0 0 1 14-14Z" fill="#2c2455" stroke="#e2daff" stroke-width="9" stroke-linejoin="round"/>
+  <path d="M140 60v25a9 9 0 0 0 9 9h25" fill="none" stroke="#e2daff" stroke-width="8" stroke-linecap="round"/>
+  <path d="M91 109h35m-35 20h29m-29 20h20" fill="none" stroke="#a99bf5" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="172" cy="167" r="37" fill="#79e5bc" stroke="#1d1936" stroke-width="7"/>
+  <path d="m156 167 11 11 21-23" fill="none" stroke="#123132" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

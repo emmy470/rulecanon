@@ -1,5 +1,8 @@
 name: rulecanon check
 description: Check generated AI assistant rules for drift and lint findings.
+branding:
+  icon: check-square
+  color: purple
 inputs:
   source:
     description: Path to the YAML rule source within the checked-out workspace.

@@ -1,8 +1,16 @@
-# rulecanon
+<p align="center">
+  <img src="https://raw.githubusercontent.com/emmy470/rulecanon/main/assets/logo.svg" width="112" alt="rulecanon · AI 助手规则同步与校验">
+</p>
 
-在一处定义 AI 助手规则，为各工具生成原生配置，并在 CI 中检查漂移与冲突。
+# rulecanon · AI 助手规则同步与校验
 
-> `v0.1` 尚未发布。当前开发版支持八种目标生成，提供只读 `check`、规则 lint、差异预览和 GitHub Actions 集成。
+**在一份 `agents.yaml` 中定义规则，为八种目标生成规则文件，并在 CI 中检查漂移与冲突。**
+
+[![CI](https://github.com/emmy470/rulecanon/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/emmy470/rulecanon/actions/workflows/ci.yml?query=branch%3Amain)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/)
+[![MIT License](https://img.shields.io/badge/License-MIT-20765C.svg)](https://github.com/emmy470/rulecanon/blob/main/LICENSE)
+
+> 当前为开发版，尚未发布 `v0.1` 或上架 PyPI。可从源码体验八种目标生成、只读检查与 GitHub Actions 集成。
 
 ## 安装
 
@@ -79,7 +87,7 @@ lint:
 
 [仓库 CI](.github/workflows/ci.yml)检查格式、类型、构建与安装，并运行公开示例；本地测试源码无需上传。[复合 Action](action.yml)运行只读 `rulecanon check`，将诊断摘要写入 GitHub Actions Job Summary，不发 PR 评论，也不回显规则正文、差异或命中的凭据值。
 
-待包含 Action 的版本推送后，可在消费仓库中使用下列工作流；将 `RELEASE_COMMIT_SHA` 换成包含 `action.yml` 的实际提交 SHA。
+正式版本发布前，可以使用下列工作流体验 Action。示例固定到一个已通过托管 CI 的开发提交。
 
 ```yaml
 name: AI rules
@@ -93,7 +101,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: emmy470/rulecanon@RELEASE_COMMIT_SHA
+      - uses: emmy470/rulecanon@6ad6af4378bc34ece0b795ae0d4415648e6116b9
         with:
           source: agents.yaml
           # out-dir: .                  # 默认使用源文件所在目录
