@@ -31,13 +31,14 @@ _PREFIX = re.compile(
 _PREFIX_ZH = re.compile(r"^(必须|始终|不得|绝不|启用|禁用|允许|禁止)\s*[:：]?\s*(.+)$")
 _REQUIRED = re.compile(r"^(.+?)\s+(?:is|are)\s+(required|optional)$")
 _COMMIT = re.compile(r"^(commit|no commit|test-first|test-after)\s*:\s*(.+)$")
+_LIST_MARKER = re.compile(r"^\s*(?:[-*+]\s+|\d+[.)]\s+)")
 
 
 def claims(text: str) -> dict[tuple[str, str], set[bool]]:
     """Find exact normalized action phrases under opposing directive prefixes."""
     found: dict[tuple[str, str], set[bool]] = {}
     for clause in re.split(r"[\n;；。！？]", text.casefold()):
-        clause = re.sub(r"^\s*(?:[-*+]\s+|\d+[.)]\s+)", "", clause)
+        clause = _LIST_MARKER.sub("", clause)
         clause = clause.replace("`", "").replace("**", "").strip().rstrip(".!")
         match = _PREFIX.match(clause) or _PREFIX_ZH.match(clause)
         commit = _COMMIT.match(clause)
@@ -98,7 +99,7 @@ def risky_categories(text: str) -> set[str]:
     found: set[str] = set()
     for line in re.split(r"[\n;；。]", text):
         line = line.replace("`", "").strip()
-        line = re.sub(r"^(?:>\s+)*(?:[-*+]\s+)?", "", line)
+        line = _LIST_MARKER.sub("", re.sub(r"^(?:>\s+)+", "", line))
         for category, pattern in _SIGNATURES:
             match = pattern.search(line)
             if match is not None and not _NEGATED.match(line[: match.start()]):

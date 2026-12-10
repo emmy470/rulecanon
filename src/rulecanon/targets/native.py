@@ -27,7 +27,7 @@ def frontmatter(attributes: dict[str, object], markdown: str) -> str:
 class CursorAdapter:
     name: TargetName = "cursor"
     default_path = ".cursor/rules/*.mdc"
-    managed_glob = ".cursor/rules/rulecanon-*.mdc"
+    managed_patterns = (".cursor/rules/rulecanon-*.mdc",)
 
     def render(self, config: RuleConfig) -> Sequence[Artifact]:
         directory = PurePosixPath(".cursor/rules")
@@ -62,7 +62,7 @@ class CursorAdapter:
 class WindsurfAdapter:
     name: TargetName = "windsurf"
     default_path = ".windsurf/rules/rulecanon.md"
-    managed_glob = None
+    managed_patterns = (default_path,)
 
     def render(self, config: RuleConfig) -> Sequence[Artifact]:
         markdown = markdown_document(config, self.name)
@@ -77,10 +77,11 @@ class WindsurfAdapter:
 class AiderAdapter:
     name: TargetName = "aider"
     default_path = ".aider.conf.yml"
-    managed_glob = None
+    conventions_path = "RULECANON.CONVENTIONS.md"
+    managed_patterns = (default_path, conventions_path)
 
     def render(self, config: RuleConfig) -> Sequence[Artifact]:
-        conventions = "RULECANON.CONVENTIONS.md"
+        conventions = self.conventions_path
         settings = f"{YAML_HEADER}\n{dump_yaml({'read': [conventions]})}"
         return [
             Artifact(PurePosixPath(self.default_path), settings),
@@ -91,7 +92,7 @@ class AiderAdapter:
 class StructuredAdapter:
     name: TargetName = "agents-yaml"
     default_path = "AGENTS.generated.yaml"
-    managed_glob = None
+    managed_patterns = (default_path,)
 
     def render(self, config: RuleConfig) -> Sequence[Artifact]:
         data = config.model_dump(mode="json", by_alias=True, exclude_none=True)

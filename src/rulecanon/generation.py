@@ -17,9 +17,11 @@ class PlannedFile:
     destination: Path
     obsolete: bool = False
 
-    def read(self) -> str | None:
+    def read(self, *, errors: str = "strict") -> str | None:
         try:
-            with self.destination.open(encoding="utf-8", newline="") as stream:
+            with self.destination.open(
+                encoding="utf-8", errors=errors, newline=""
+            ) as stream:
                 return stream.read()
         except FileNotFoundError:
             return None
@@ -83,23 +85,29 @@ def _plan_files(
                 )
             destinations.add(key)
             planned.append(PlannedFile(artifact, destination))
-        if adapter.managed_glob:
-            for candidate in root.glob(adapter.managed_glob):
-                resolved = candidate.resolve()
-                if candidate != resolved or not resolved.is_file():
-                    continue
-                key = resolved.as_posix().casefold()
-                if (
-                    key in destinations
-                    or key == source_key
-                    or resolved.samefile(source_path)
-                ):
-                    continue
-                relative = PurePosixPath(candidate.relative_to(root).as_posix())
-                obsolete = PlannedFile(Artifact(relative, ""), candidate, obsolete=True)
-                if owns_content(obsolete.read() or ""):
-                    planned.append(obsolete)
-                    destinations.add(key)
+
+    for name, adapter in TARGETS.items():
+        if target is not None and target != name:
+            continue
+        candidates = (
+            path for pattern in adapter.managed_patterns for path in root.glob(pattern)
+        )
+        for candidate in candidates:
+            resolved = candidate.resolve()
+            if candidate != resolved or not resolved.is_file():
+                continue
+            key = resolved.as_posix().casefold()
+            if (
+                key in destinations
+                or key == source_key
+                or resolved.samefile(source_path)
+            ):
+                continue
+            relative = PurePosixPath(candidate.relative_to(root).as_posix())
+            obsolete = PlannedFile(Artifact(relative, ""), candidate, obsolete=True)
+            if owns_content(obsolete.read(errors="replace") or ""):
+                planned.append(obsolete)
+                destinations.add(key)
     return sorted(planned, key=lambda item: item.artifact.path.as_posix())
 
 
