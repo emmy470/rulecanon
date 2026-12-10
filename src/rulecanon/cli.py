@@ -135,19 +135,22 @@ def init(
 def import_rules(
     paths: Annotated[
         list[Path] | None,
-        typer.Argument(help="AGENTS.md and/or CLAUDE.md in one project directory."),
+        typer.Argument(
+            help="AGENTS.md, CLAUDE.md, or .github/copilot-instructions.md."
+        ),
     ] = None,
     source: Annotated[
         Path | None,
-        typer.Option("--source", help="Rule source path (default: beside the inputs)."),
+        typer.Option("--source", help="Rule source path (default: the project root)."),
     ] = None,
     write: Annotated[
         bool, typer.Option("--write", help="Create the rule source; never overwrite.")
     ] = False,
 ) -> None:
-    """Preview YAML from existing AGENTS.md and CLAUDE.md rules.
+    """Preview YAML from existing Markdown rules.
 
-    Without paths, use the matching files in the current directory.
+    Without paths, import AGENTS.md and CLAUDE.md from the current directory.
+    Pass .github/copilot-instructions.md explicitly to import Copilot rules.
     """
     try:
         default_path, content = import_markdown(paths or ())

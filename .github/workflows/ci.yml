@@ -54,6 +54,96 @@ jobs:
           cmp "$preview" agents.yaml
           "$cli" generate --out-dir "$RUNNER_TEMP/rulecanon-migration"
           "$cli" check --out-dir "$RUNNER_TEMP/rulecanon-migration"
+      - name: Verify explicit Copilot migration with the installed wheel
+        run: |
+          cli="$GITHUB_WORKSPACE/.smoke/bin/rulecanon"
+          cd "$(mktemp -d "$RUNNER_TEMP/rulecanon-copilot.XXXXXX")"
+          mkdir .github
+          printf '%s\n' 'Keep headings short for this fixture.' > AGENTS.md
+          printf '%s\n' 'Use complete sentences in review notes for this fixture.' > .github/copilot-instructions.md
+          sha256sum AGENTS.md .github/copilot-instructions.md > originals.sha
+          "$cli" import > default.yaml
+          if grep -Fxq -- '- copilot' default.yaml; then exit 1; fi
+          "$cli" import AGENTS.md .github/copilot-instructions.md > preview.yaml
+          test ! -e agents.yaml
+          "$cli" import AGENTS.md .github/copilot-instructions.md --write
+          test ! -e .github/agents.yaml
+          cmp preview.yaml agents.yaml
+          "$cli" generate --out-dir review
+          "$cli" check --out-dir review
+          grep -Fq -- 'Use complete sentences in review notes for this fixture.' review/.github/copilot-instructions.md
+          if grep -Fq -- 'Use complete sentences' review/AGENTS.md; then exit 1; fi
+          sha256sum --check originals.sha
+      - name: Verify drift and lint regressions with the installed wheel
+        run: |
+          cli="$GITHUB_WORKSPACE/.smoke/bin/rulecanon"
+          workdir="$(mktemp -d "$RUNNER_TEMP/rulecanon-regressions.XXXXXX")"
+          report="$workdir/report.txt"
+          expect_exit() {
+            local expected="$1" status=0
+            shift
+            "$cli" "$@" > "$report" 2>&1 || status=$?
+            if [ "$status" -ne "$expected" ]; then
+              printf 'rulecanon %s: expected exit %s, got %s\n' "$*" "$expected" "$status"
+              cat "$report"
+              return 1
+            fi
+          }
+
+          # Disabled targets.
+          mkdir "$workdir/obsolete"
+          cd "$workdir/obsolete"
+          cat > agents.yaml <<'YAML'
+          version: 1
+          project: {name: patch-smoke}
+          targets: [agents, claude, aider, agents-yaml]
+          rules:
+            - id: baseline
+              title: Formatting
+              body: Keep headings concise.
+          YAML
+          "$cli" generate
+          printf '%s\n' 'Handwritten instructions for the example.' > GEMINI.md
+          sed -i 's/^targets:.*/targets: [agents]/' agents.yaml
+          obsolete=(CLAUDE.md .aider.conf.yml RULECANON.CONVENTIONS.md AGENTS.generated.yaml)
+          sha256sum agents.yaml AGENTS.md GEMINI.md "${obsolete[@]}" > "$workdir/obsolete.sha"
+          expect_exit 1 check
+          cp "$report" "$workdir/check.txt"
+          expect_exit 1 generate --check
+          for path in "${obsolete[@]}"; do
+            grep -F -- "$path: error [drift] Generated file is obsolete." "$workdir/check.txt"
+            grep -F -- "$path: obsolete" "$report"
+          done
+          if grep -F 'GEMINI.md' "$workdir/check.txt" "$report"; then exit 1; fi
+          sha256sum --check "$workdir/obsolete.sha"
+
+          # Conflicts in one imported section.
+          mkdir "$workdir/conflict"
+          cd "$workdir/conflict"
+          cat > AGENTS.md <<'MD'
+          ## Formatting
+
+          Must run the formatter.
+          Must not run the formatter.
+          MD
+          sha256sum AGENTS.md > "$workdir/original.sha"
+          "$cli" import --write
+          "$cli" generate --out-dir preview
+          expect_exit 0 check --out-dir preview
+          grep -F 'warn [conflict]' "$report"
+          expect_exit 1 check --out-dir preview --fail-on conflict
+          grep -F 'warn [conflict]' "$report"
+          sha256sum --check "$workdir/original.sha"
+
+          # Numbered prohibitions.
+          mkdir "$workdir/numbered"
+          cd "$workdir/numbered"
+          printf '%s\n' '1. Never run DROP TABLE example_table.' > AGENTS.md
+          "$cli" import --write
+          expect_exit 0 lint --rules dangerous
+          sed 's/Never run/Run/' agents.yaml > positive.yaml
+          expect_exit 1 lint --rules dangerous --source positive.yaml
+          grep -F 'error [dangerous]' "$report"
       - name: Generate files for the composite action smoke check
         run: .smoke/bin/rulecanon generate --source examples/minimal/agents.yaml --out-dir .tmp/ci-smoke
       - name: Run the public read-only action

@@ -2,6 +2,15 @@
 
 本文记录 rulecanon 面向使用者的版本变更。
 
+## [0.2.2] - 2026-12-10
+
+新增 GitHub Copilot 项目级规则迁移。[GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.2.2)
+
+### 新增
+
+- `rulecanon import` 支持显式导入项目级 `.github/copilot-instructions.md`。可单独导入或与同项目的 `AGENTS.md`、`CLAUDE.md` 一次导入，Copilot 规则只适用于 `copilot`；默认仍只发现 `AGENTS.md` 和 `CLAUDE.md`。
+- 在 CI 中用安装后的 wheel 回归验证 Copilot 迁移、停用目标后的漂移、同一章节内的冲突，以及编号禁止指令。
+
 ## [0.2.1] - 2026-12-10
 
 补丁版修复了漂移、冲突和危险指令检查中的三个问题。[GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.2.1) · [PyPI](https://pypi.org/project/rulecanon/0.2.1/)

@@ -72,9 +72,29 @@ def _sections(text: str, filename: str) -> Iterator[tuple[str, str]]:
         start, title = end + 1, next_title
 
 
-def _parent(path: Path) -> Path:
+def _input_location(path: Path) -> tuple[TargetName, Path]:
+    """Identify the target and its project root from the native input path."""
+    target = _INPUT_TARGETS.get(path.name.upper())
+    if (
+        path.name.casefold() == "copilot-instructions.md"
+        and path.parent.name.casefold() == ".github"
+    ):
+        target = "copilot"
+    if target is None:
+        raise ConfigError(
+            f"{path}: import supports only AGENTS.md, CLAUDE.md, "
+            "and .github/copilot-instructions.md"
+        )
     try:
-        return path.parent.resolve()
+        parent = path.parent.resolve()
+        if target == "copilot":
+            root = path.parent.parent.resolve()
+            if parent != root / path.parent.name:
+                raise ConfigError(
+                    f"{path}: .github must be inside its project directory"
+                )
+            return target, root
+        return target, parent
     except (OSError, RuntimeError) as exc:
         raise ConfigError(f"{path}: could not resolve the input directory") from exc
 
@@ -101,14 +121,12 @@ def import_markdown(paths: Sequence[Path]) -> tuple[Path, str]:
     if not paths:
         raise ConfigError("no AGENTS.md or CLAUDE.md in the current directory")
 
-    root = _parent(paths[0])
+    entries = [(path, *_input_location(path)) for path in paths]
+    root = entries[0][2]
     targets: list[TargetName] = []
     rules: list[Rule] = []
-    for path in paths:
-        target = _INPUT_TARGETS.get(path.name.upper())
-        if target is None:
-            raise ConfigError(f"{path}: import supports only AGENTS.md and CLAUDE.md")
-        if _parent(path) != root:
+    for path, target, project_root in entries:
+        if project_root != root:
             raise ConfigError(f"{path}: input files must share one project directory")
         if target in targets:
             raise ConfigError(f"{path}: only one input file per target is supported")
