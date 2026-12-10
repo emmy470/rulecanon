@@ -33,7 +33,7 @@ class TargetAdapter(Protocol):
     def default_path(self) -> str: ...
 
     @property
-    def managed_glob(self) -> str | None: ...
+    def managed_patterns(self) -> tuple[str, ...]: ...
 
     def render(self, config: RuleConfig) -> Sequence[Artifact]: ...
 
@@ -75,7 +75,10 @@ def markdown_document(config: RuleConfig, target: TargetName) -> str:
 class MarkdownAdapter:
     name: TargetName
     default_path: str
-    managed_glob: str | None = None
+
+    @property
+    def managed_patterns(self) -> tuple[str, ...]:
+        return (self.default_path,)
 
     def render(self, config: RuleConfig) -> Sequence[Artifact]:
         return [

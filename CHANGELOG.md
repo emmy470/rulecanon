@@ -2,6 +2,14 @@
 
 本文记录 rulecanon 面向使用者的版本变更。
 
+## [Unreleased]
+
+### 修复
+
+- 停用目标后，`check` 和 `generate --check` 会将遗留的托管文件报告为漂移。
+- `conflict` 也会检查同一条规则内的互斥指令，包括从同一 Markdown 章节导入的指令。
+- `dangerous` 正确识别编号列表中禁止执行危险操作的语句。
+
 ## [0.2.0] - 2026-12-10
 
 从 [GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.2.0) 下载。

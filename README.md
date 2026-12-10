@@ -91,7 +91,7 @@ rulecanon import AGENTS.md --write --source "review draft.yaml"
 
 [最小 `agents.yaml` 示例](examples/minimal/agents.yaml)使用合成数据。默认生成 `agents`、`claude`；用 `targets` 选择其他目标。未指定 `--out-dir` 时，输出与规则源位于同一项目目录。`diff`、`generate --dry-run` 和 `generate --check` 都不写文件。
 
-`generate` 默认保留没有生成标记的文件。先运行 `diff` 审阅并迁入原有规则；显式 `generate --force` 才可替换这些文件，也始终保护源配置。删除或重命名 Cursor 规则后，检查会报告旧的已生成文件；请审阅并手动移除，命令不会自动删除。
+`generate` 默认保留没有生成标记的文件。先运行 `diff` 审阅并迁入原有规则。显式 `generate --force` 才可替换这些文件，源配置始终受保护。当前源码会将停用目标、删除或重命名 Cursor 规则后遗留的托管文件标为 `obsolete`，由维护者审阅并手动清理。
 
 | 目标 ID | 生成路径 |
 |---|---|
@@ -123,7 +123,7 @@ lint:
   token_limit: 4000
 ```
 
-冲突检测只比较共同适用目标下的相同指令对象，匹配明确的中英文互斥表达。不同的非全局 glob 不做重叠推断。它不是完整的语义审查。
+冲突检测匹配明确的中英文互斥表达。当前源码会在同一条规则内和共同适用目标的规则之间比较相同的指令对象。不同的非全局 glob 不做重叠推断。
 
 ## CI 集成
 

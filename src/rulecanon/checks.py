@@ -125,6 +125,19 @@ def _rule_findings(source: Source, rules: Collection[LintRule]) -> list[Finding]
     if not compare_claims and not compare_duplicates:
         return result
     statements = [claims(text.body) for text in texts] if compare_claims else []
+    if "conflict" in rules:
+        for text, statement in zip(texts, statements, strict=True):
+            if text.tools and any(
+                len(polarities) > 1 for polarities in statement.values()
+            ):
+                result.append(
+                    _at(
+                        source,
+                        "conflict",
+                        f"Rule {text.rule.id} gives opposing instructions.",
+                        line=text.line,
+                    )
+                )
     words = (
         [set(_WORD.findall(text.body.casefold())) for text in texts]
         if compare_duplicates
