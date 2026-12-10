@@ -1,0 +1,17 @@
+version: 1
+project:
+  name: demo-repo
+  description: A synthetic example for rulecanon.
+
+defaults:
+  language: en
+  tone: concise
+
+rules:
+  - id: test-before-commit
+    title: Run tests before committing
+    priority: 10
+    scope: "**/*"
+    applies_to: ["*"]
+    body: |
+      Run `python -m pytest` before committing a change.

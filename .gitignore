@@ -1,0 +1,31 @@
+# Local test suite and development records
+/tests/
+/dev/
+/docs/dev/
+/docs/development/
+/docs/notes/
+/.ai-memory/
+/.local/
+/.tmp/
+/tmp/
+
+# Virtual environments, Python caches, and coverage
+/.venv/
+/.smoke/
+__pycache__/
+*.py[cod]
+/.pytest_cache/
+/.mypy_cache/
+/.ruff_cache/
+/.coverage
+/.coverage.*
+/coverage.xml
+/htmlcov/
+
+# Build artifacts and local environment settings
+/build/
+/dist/
+*.egg-info/
+/.env
+/.env.*
+!/.env.example
