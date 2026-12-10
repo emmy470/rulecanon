@@ -1,0 +1,38 @@
+# Synthetic input only; not a project policy or a set of commands to run.
+version: 1
+project:
+  name: findings-demo
+  description: A deliberately inconsistent rules source for checking demonstrations.
+targets: [agents, claude]
+lint:
+  token_limit: 75
+rules:
+  - id: require-tests
+    title: First test instruction
+    body: Always run unit tests.
+  - id: skip-tests
+    title: Opposing test instruction
+    body: Never run unit tests.
+  - id: format-a
+    title: First formatting instruction
+    priority: 20
+    scope: 'src/**'
+    body: Enable automatic formatting.
+  - id: format-b
+    title: Opposing formatting instruction
+    priority: 20
+    scope: 'src/**'
+    body: Disable automatic formatting.
+  - id: record-notes-a
+    title: First notes instruction
+    body: Keep project notes in the shared handbook for future updates.
+  - id: record-notes-b
+    title: Repeated notes instruction
+    body: Keep project notes in the shared handbook for future updates.
+  - id: synthetic-credential
+    title: Fictional credential-shaped example
+    body: |
+      Set password = 'fixture-only-input'.
+  - id: invisible-marker
+    title: Zero-width check fixture
+    body: "A marker follows: \u200b"

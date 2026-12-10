@@ -1,0 +1,141 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/emmy470/rulecanon/main/assets/logo.svg" width="112" alt="rulecanon · AI 助手规则同步与校验">
+</p>
+
+# rulecanon · AI 助手规则同步与校验
+
+**在一份 `agents.yaml` 中定义规则，为八种目标生成规则文件，并在 CI 中检查漂移与冲突。**
+
+[![CI](https://github.com/emmy470/rulecanon/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/emmy470/rulecanon/actions/workflows/ci.yml?query=branch%3Amain)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/)
+[![MIT License](https://img.shields.io/badge/License-MIT-20765C.svg)](https://github.com/emmy470/rulecanon/blob/main/LICENSE)
+
+> 当前为开发版，尚未发布 `v0.1` 或上架 PyPI。可从源码体验八种目标生成、只读检查与 GitHub Actions 集成。
+
+## 安装
+
+在仓库根目录用 [uv](https://docs.astral.sh/uv/) 同步 Python 3.11 开发环境：
+
+```console
+uv sync --locked --python 3.11 --extra dev
+```
+
+## 快速开始
+
+```console
+uv run rulecanon generate --source examples/minimal/agents.yaml --out-dir .tmp/demo
+uv run rulecanon check --source examples/minimal/agents.yaml --out-dir .tmp/demo
+```
+
+接入自己的仓库时，先用 `rulecanon init --targets agents,claude,cursor` 建立规则源，编辑后运行 `rulecanon generate`。规则有改动时，先通过 `rulecanon diff` 审阅，再重新生成；在 CI 中运行 `rulecanon check`。
+
+## 它解决什么问题
+
+多个工具各读各的规则文件。团队更新一份配置时，其他副本可能已经过期，甚至要求相反的行为。rulecanon 的目标是把可编辑规则集中在一处，让生成和检查使用同一份输入。
+
+## 命令速查
+
+| 命令 | 职责 |
+|---|---|
+| `rulecanon --help` / `--version` | 显示帮助 / 安装版本 |
+| `rulecanon init` / `list` | 初始化规则源 / 列出目标状态 |
+| `rulecanon generate` | 渲染并更新配置的目标文件 |
+| `rulecanon diff` / `generate --dry-run` | 预览统一差异，不写文件 |
+| `rulecanon generate --check` | 只读检查生成文件是否漂移，不运行 lint |
+| `rulecanon check` | 同时检查漂移和静态 lint，不写规则源或生成文件 |
+| `rulecanon lint --rules conflict,duplicate` | 选择 lint 类型；不指定 `--rules` 时运行除漂移外的全部检查 |
+
+## 规则源与生成文件
+
+[最小 `agents.yaml` 示例](examples/minimal/agents.yaml)使用合成数据。默认生成 `agents`、`claude`；用 `targets` 选择其他目标。未指定 `--out-dir` 时，输出与规则源位于同一项目目录。`diff`、`generate --dry-run` 和 `generate --check` 都不写文件。
+
+`generate` 默认保留没有生成标记的文件。先运行 `diff` 审阅并迁入原有规则；显式 `generate --force` 才可替换这些文件，也始终保护源配置。删除或重命名 Cursor 规则后，检查会报告旧的已生成文件；请审阅并手动移除，命令不会自动删除。
+
+| 目标 ID | 生成路径 |
+|---|---|
+| `agents` | [AGENTS.md 格式](https://agents.md/)：`AGENTS.md` |
+| `claude` | [Claude Code](https://code.claude.com/docs/en/memory)：`CLAUDE.md` |
+| `cursor` | [Cursor Project Rules](https://cursor.com/docs/context/rules)：`.cursor/rules/rulecanon-*.mdc` |
+| `copilot` | [GitHub Copilot](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-custom-instructions)：`.github/copilot-instructions.md` |
+| `gemini` | [Gemini CLI](https://geminicli.com/docs/cli/gemini-md)：`GEMINI.md` |
+| `windsurf` | [Windsurf Workspace Rules](https://docs.windsurf.com/windsurf/cascade/memories)：`.windsurf/rules/rulecanon.md` |
+| `aider` | [Aider 配置](https://aider.chat/docs/config/aider_conf.html)：`.aider.conf.yml`（只读引用 `RULECANON.CONVENTIONS.md`） |
+| `agents-yaml` | `AGENTS.generated.yaml`：完整的结构化规则快照，避免与输入 `agents.yaml` 在大小写不敏感的文件系统上重名 |
+
+`applies_to` 控制规则进入哪些工具的生成文件。Cursor 支持 glob 原生作用域；其他 Markdown 输出把 `scope` 保留为说明文字。结构化快照包含所有规则与覆盖配置，不作为编辑入口。
+
+## 检查规则与退出码
+
+| 默认等级 | 检查项 |
+|---|---|
+| `error` | `drift`（缺失、修改或过期产物）、`dangerous`（危险指令或疑似凭据）、`hidden_char`（零宽字符、双向文本控制字符等） |
+| `warn` | `conflict`、`scope_conflict`、`duplicate`、`bloat`（单文件估算 token 数超限） |
+
+`check` 和 `lint`：退出 `0` 表示没有阻断项（可能有告警）；`1` 表示出现错误或命中 `fail_on`；`2` 表示配置、参数或路径错误。`generate --check` 的 `1` 仅表示漂移。
+
+按项目在规则源顶层配置策略，或临时用 `rulecanon check --fail-on conflict` 将冲突告警设为阻断。`conflict` 阻断策略也包含 `scope_conflict`。
+
+```yaml
+lint:
+  fail_on: [conflict]
+  token_limit: 4000
+```
+
+冲突检测只比较共同适用目标下的相同指令对象，匹配明确的中英文互斥表达。不同的非全局 glob 不做重叠推断。它不是完整的语义审查。
+
+## CI 集成
+
+[仓库 CI](.github/workflows/ci.yml)检查格式、类型、构建与安装，并运行公开示例；本地测试源码无需上传。[复合 Action](action.yml)运行只读 `rulecanon check`，将诊断摘要写入 GitHub Actions Job Summary，不发 PR 评论，也不回显规则正文、差异或命中的凭据值。
+
+正式版本发布前，可以使用下列工作流体验 Action。示例固定到一个已通过托管 CI 的开发提交。
+
+```yaml
+name: AI rules
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  rulecanon:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: emmy470/rulecanon@6ad6af4378bc34ece0b795ae0d4415648e6116b9
+        with:
+          source: agents.yaml
+          # out-dir: .                  # 默认使用源文件所在目录
+          # fail-on: conflict            # 默认冲突只告警
+```
+
+用一条命令查看全部七类问题的[合成演示](examples/findings/agents.yaml)，预期退出 `1`，源文件和已有生成文件保持原样：
+
+```console
+uv run rulecanon check --source examples/findings/agents.yaml --format markdown
+```
+
+## 谁在用
+
+首批接入场景是测试 rulecanon 自己的合成示例。暂无外部采用案例。
+
+## 与手工维护的差异
+
+手工复制规则依赖约定。rulecanon 用确定性生成和行级差异检查替代手工同步，同时保留各工具原生文件格式。
+
+## FAQ
+
+**会执行规则里写的命令吗？** 设计只读取和处理规则文本，不执行其中的内容。
+
+**本地测试和开发记录放哪里？** 测试放在 `tests/`，开发过程文档放在 `docs/dev/`。这两个目录由 `.gitignore` 排除；公开文档与合成示例不受影响。
+
+## 路线图
+
+首版范围包括八种目标、静态 lint 和只读 CI 检查。已有规则文件的反向导入与语义级冲突检测留待后续版本。
+
+## License / Contributing
+
+[MIT License](LICENSE)。在包含本地测试的开发工作区，运行 `uv run pytest`。公开克隆不包含这套本地测试。
+
+## 作者与致谢
+
+- **作者**：GitHub：https://github.com/emmy470 ｜ Gitee：https://gitee.com/KingSleyF

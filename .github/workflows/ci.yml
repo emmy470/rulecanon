@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'feat/**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: '3.11'
+      - run: uv sync --locked --extra dev
+      - run: uv run --no-sync ruff check src
+      - run: uv run --no-sync ruff format --check src
+      - run: uv run --no-sync mypy src
+      - run: uv build
+      - name: Install wheel and check both entry points
+        run: |
+          uv venv --python 3.11 .smoke
+          uv pip install --python .smoke/bin/python dist/*.whl
+          .smoke/bin/rulecanon --help
+          .smoke/bin/python -m rulecanon --help
+          .smoke/bin/rulecanon generate --source examples/minimal/agents.yaml --out-dir "$RUNNER_TEMP/rulecanon-demo"
+          .smoke/bin/rulecanon generate --source examples/minimal/agents.yaml --out-dir "$RUNNER_TEMP/rulecanon-demo" --check
+          .smoke/bin/rulecanon check --source examples/minimal/agents.yaml --out-dir "$RUNNER_TEMP/rulecanon-demo"
+          report="$RUNNER_TEMP/rulecanon-findings.md"
+          status=0
+          .smoke/bin/rulecanon check --source examples/findings/agents.yaml --format markdown > "$report" || status=$?
+          test "$status" -eq 1
+          for code in drift conflict scope_conflict duplicate dangerous hidden_char bloat; do
+            grep -Fq "\`$code\`" "$report"
+          done
+          if grep -Fq 'fixture-only-input' "$report"; then exit 1; fi
+      - name: Generate files for the composite action smoke check
+        run: .smoke/bin/rulecanon generate --source examples/minimal/agents.yaml --out-dir .tmp/ci-smoke
+      - name: Run the public read-only action
+        uses: ./
+        with:
+          source: examples/minimal/agents.yaml
+          out-dir: .tmp/ci-smoke

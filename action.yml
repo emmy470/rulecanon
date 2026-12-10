@@ -1,0 +1,51 @@
+name: rulecanon check
+description: Check generated AI assistant rules for drift and lint findings.
+branding:
+  icon: check-square
+  color: purple
+inputs:
+  source:
+    description: Path to the YAML rule source within the checked-out workspace.
+    required: false
+    default: agents.yaml
+  out-dir:
+    description: Path to generated files within the workspace (defaults to the source directory).
+    required: false
+    default: ''
+  fail-on:
+    description: Comma-separated finding IDs that should block the job even when warnings.
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@v7
+      with:
+        python-version: '3.11'
+        enable-cache: 'false'
+    - name: Check drift and lint
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      env:
+        RULECANON_SOURCE: ${{ inputs.source }}
+        RULECANON_OUT_DIR: ${{ inputs.out-dir }}
+        RULECANON_FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        workspace="$(pwd -P)"
+        within_workspace() {
+          local resolved
+          resolved="$(realpath -m -- "$1")" || return 1
+          [[ "$resolved" == "$workspace" || "$resolved" == "$workspace/"* ]]
+        }
+        if ! within_workspace "$RULECANON_SOURCE" ||
+           { [[ -n "$RULECANON_OUT_DIR" ]] && ! within_workspace "$RULECANON_OUT_DIR"; }; then
+          printf '## rulecanon check\n\n**Source and output paths must stay inside the workspace.**\n' >> "$GITHUB_STEP_SUMMARY"
+          exit 2
+        fi
+        args=(check --format markdown --source "$RULECANON_SOURCE")
+        if [[ -n "$RULECANON_OUT_DIR" ]]; then args+=(--out-dir "$RULECANON_OUT_DIR"); fi
+        if [[ -n "$RULECANON_FAIL_ON" ]]; then args+=(--fail-on "$RULECANON_FAIL_ON"); fi
+        env_dir="$(mktemp -d "${RUNNER_TEMP}/rulecanon.XXXXXX")"
+        export UV_PROJECT_ENVIRONMENT="$env_dir/venv"
+        uv --no-config run --project "$GITHUB_ACTION_PATH" --locked --no-dev -- \
+          rulecanon "${args[@]}" >> "$GITHUB_STEP_SUMMARY"
