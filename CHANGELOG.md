@@ -2,6 +2,19 @@
 
 本文记录 rulecanon 面向使用者的版本变更。
 
+## [0.2.0] - 2026-12-10
+
+从 [GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.2.0) 下载。
+
+### 新增
+
+- `rulecanon import` 将现有 `AGENTS.md` / `CLAUDE.md` 转为 `agents.yaml`，保留规则顺序及各自适用目标。默认只预览；`--write` 仅新建规则源，不改原文件或覆盖旧配置。
+- 支持显式选择同一目录内的输入文件，或用 `--source` 指定新的规则源路径。不展开 Markdown 引用，也不推断作用域或自动合并跨目标规则。
+
+### 修复
+
+- Windows 下创建规则源时保留已有文件和符号链接，包括目标已不存在的链接。
+
 ## [0.1.0] - 2026-12-10
 
 首个正式版本，已发布到 [GitHub](https://github.com/emmy470/rulecanon/releases/tag/v0.1.0) 和 [PyPI](https://pypi.org/project/rulecanon/0.1.0/)。

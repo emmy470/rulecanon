@@ -15,12 +15,14 @@
 
 ## 安装
 
-需要 Python 3.11 或更新版本，用 [pipx](https://pipx.pypa.io/stable/) 从 PyPI 安装：
+需要 Python 3.11 或更新版本。用 [pipx](https://pipx.pypa.io/stable/) 安装 [GitHub Release `v0.2.0`](https://github.com/emmy470/rulecanon/releases/tag/v0.2.0)：
 
 ```console
-pipx install rulecanon
+pipx install https://github.com/emmy470/rulecanon/releases/download/v0.2.0/rulecanon-0.2.0-py3-none-any.whl
 rulecanon --version
 ```
+
+已通过 pipx 安装旧版时，可在上述安装命令中加入 `--force` 更新。也可通过 `pipx install rulecanon` 从 PyPI 安装；旧版 `0.1.0` 尚不包含 `import`。
 
 如需从源码开发，在仓库根目录用 [uv](https://docs.astral.sh/uv/) 同步开发环境：
 
@@ -49,6 +51,25 @@ uv run rulecanon check --source examples/minimal/agents.yaml --out-dir .tmp/demo
 
 ![终端演示：手改 CLAUDE.md 后检查报漂移，重新生成后检查通过](https://raw.githubusercontent.com/emmy470/rulecanon/main/assets/demo.gif)
 
+## 迁移已有规则
+
+安装 `v0.2.0` 或更新版本后，在待迁移的项目目录运行：
+
+```console
+rulecanon import
+rulecanon import --write
+rulecanon generate --out-dir .tmp/rulecanon-review
+rulecanon check --out-dir .tmp/rulecanon-review
+```
+
+第一条命令仅把 YAML 预览输出到终端，包含原规则正文。`--write` 才会新建 `agents.yaml`，即使同名文件存在也不覆盖；原 Markdown 全程保持原样。可显式选择同一目录里的一个或两个文件，也可用 `--source` 指定新的规则源路径：
+
+```console
+rulecanon import AGENTS.md --write --source "review draft.yaml"
+```
+
+导入默认只看当前目录的 `AGENTS.md` 和 `CLAUDE.md`；显式传文件路径时，默认在输入目录新建规则源。常见一级、二级标题会拆成规则条目，并保留每份文件的正文、章节顺序和原适用目标。导入不会展开 `@` 引用、推断目录作用域或合并两份规则，也不保证生成后的排版逐字一致。请先审核规则源和独立目录的生成结果，再决定哪些规则可共用、是否接管旧文件。
+
 ## 它解决什么问题
 
 多个工具各读各的规则文件。团队更新一份配置时，其他副本可能已经过期，甚至要求相反的行为。rulecanon 的目标是把可编辑规则集中在一处，让生成和检查使用同一份输入。
@@ -59,6 +80,7 @@ uv run rulecanon check --source examples/minimal/agents.yaml --out-dir .tmp/demo
 |---|---|
 | `rulecanon --help` / `--version` | 显示帮助 / 安装版本 |
 | `rulecanon init` / `list` | 初始化规则源 / 列出目标状态 |
+| `rulecanon import` / `import --write` | 预览已有 Markdown 的 YAML 规则源 / 仅新建规则源 |
 | `rulecanon generate` | 渲染并更新配置的目标文件 |
 | `rulecanon diff` / `generate --dry-run` | 预览统一差异，不写文件 |
 | `rulecanon generate --check` | 只读检查生成文件是否漂移，不运行 lint |
@@ -150,7 +172,7 @@ uv run rulecanon check --source examples/findings/agents.yaml --format markdown
 
 ## 路线图
 
-首版范围包括八种目标、静态 lint 和只读 CI 检查。已有规则文件的反向导入与语义级冲突检测留待后续版本。
+当前版本支持八种目标、静态 lint、只读 CI 检查，以及已有 `AGENTS.md` / `CLAUDE.md` 的迁移。更多导入目标根据使用反馈安排，语义级冲突检测留待后续版本。
 
 ## License / Contributing
 

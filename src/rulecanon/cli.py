@@ -11,9 +11,10 @@ import typer
 from rulecanon.checks import ALL_RULES, STATIC_RULES, blocking, inspect, select_rules
 from rulecanon.config import DEFAULT_SOURCE, ConfigError, load_source
 from rulecanon.generation import Drift, find_drift, plan_files, write_files
+from rulecanon.importer import import_markdown
 from rulecanon.models import LintRule
 from rulecanon.report import markdown_error, markdown_report, text_report
-from rulecanon.scaffold import initialize_source
+from rulecanon.scaffold import create_source, initialize_source
 from rulecanon.targets import TARGETS
 
 SourceOption = Annotated[
@@ -128,6 +129,37 @@ def init(
     except ConfigError as exc:
         _invalid(exc)
     typer.echo(f"Created {source}")
+
+
+@app.command("import")
+def import_rules(
+    paths: Annotated[
+        list[Path] | None,
+        typer.Argument(help="AGENTS.md and/or CLAUDE.md in one project directory."),
+    ] = None,
+    source: Annotated[
+        Path | None,
+        typer.Option("--source", help="Rule source path (default: beside the inputs)."),
+    ] = None,
+    write: Annotated[
+        bool, typer.Option("--write", help="Create the rule source; never overwrite.")
+    ] = False,
+) -> None:
+    """Preview YAML from existing AGENTS.md and CLAUDE.md rules.
+
+    Without paths, use the matching files in the current directory.
+    """
+    try:
+        default_path, content = import_markdown(paths or ())
+        destination = source if source is not None else default_path
+        if write:
+            create_source(destination, content)
+    except ConfigError as exc:
+        _invalid(exc)
+    if write:
+        typer.echo(f"Created {destination}")
+    else:
+        typer.echo(content, nl=False)
 
 
 @app.command("list")

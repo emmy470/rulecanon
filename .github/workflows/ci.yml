@@ -40,6 +40,20 @@ jobs:
             grep -Fq "\`$code\`" "$report"
           done
           if grep -Fq 'fixture-only-input' "$report"; then exit 1; fi
+      - name: Verify Markdown migration with the installed wheel
+        run: |
+          cd "$RUNNER_TEMP/rulecanon-demo"
+          cli="$GITHUB_WORKSPACE/.smoke/bin/rulecanon"
+          preview="$RUNNER_TEMP/rulecanon-import-preview.yaml"
+          "$cli" import > "$preview"
+          test ! -e agents.yaml
+          "$cli" import --write
+          status=0
+          "$cli" import --write || status=$?
+          test "$status" -eq 2
+          cmp "$preview" agents.yaml
+          "$cli" generate --out-dir "$RUNNER_TEMP/rulecanon-migration"
+          "$cli" check --out-dir "$RUNNER_TEMP/rulecanon-migration"
       - name: Generate files for the composite action smoke check
         run: .smoke/bin/rulecanon generate --source examples/minimal/agents.yaml --out-dir .tmp/ci-smoke
       - name: Run the public read-only action
