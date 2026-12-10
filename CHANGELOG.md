@@ -2,9 +2,9 @@
 
 本文记录 rulecanon 面向使用者的版本变更。
 
-## [0.1.0]
+## [0.1.0] - 2026-12-10
 
-首版发布候选；正式发布日期待定。
+首个正式版本，已发布到 [GitHub](https://github.com/emmy470/rulecanon/releases/tag/v0.1.0) 和 [PyPI](https://pypi.org/project/rulecanon/0.1.0/)。
 
 ### 新增
 

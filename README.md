@@ -7,14 +7,22 @@
 **在一份 `agents.yaml` 中定义规则，为八种目标生成规则文件，并在 CI 中检查漂移与冲突。**
 
 [![CI](https://github.com/emmy470/rulecanon/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/emmy470/rulecanon/actions/workflows/ci.yml?query=branch%3Amain)
+[![PyPI](https://img.shields.io/pypi/v/rulecanon.svg?logo=pypi)](https://pypi.org/project/rulecanon/)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/)
 [![MIT License](https://img.shields.io/badge/License-MIT-20765C.svg)](https://github.com/emmy470/rulecanon/blob/main/LICENSE)
 
-> 版本变更见 [Changelog](https://github.com/emmy470/rulecanon/blob/main/CHANGELOG.md)。下方示例可从源码运行。
+> 版本变更见 [Changelog](https://github.com/emmy470/rulecanon/blob/main/CHANGELOG.md)，下载包和校验清单见 [GitHub Releases](https://github.com/emmy470/rulecanon/releases)。
 
 ## 安装
 
-在仓库根目录用 [uv](https://docs.astral.sh/uv/) 同步 Python 3.11 开发环境：
+需要 Python 3.11 或更新版本，用 [pipx](https://pipx.pypa.io/stable/) 从 PyPI 安装：
+
+```console
+pipx install rulecanon
+rulecanon --version
+```
+
+如需从源码开发，在仓库根目录用 [uv](https://docs.astral.sh/uv/) 同步开发环境：
 
 ```console
 uv sync --locked --python 3.11 --extra dev
@@ -22,12 +30,22 @@ uv sync --locked --python 3.11 --extra dev
 
 ## 快速开始
 
+在自己的仓库里运行：
+
+```console
+rulecanon init --targets agents,claude,cursor
+rulecanon generate
+rulecanon check
+```
+
+也可以在 rulecanon 源码仓库根目录运行内置的合成示例：
+
 ```console
 uv run rulecanon generate --source examples/minimal/agents.yaml --out-dir .tmp/demo
 uv run rulecanon check --source examples/minimal/agents.yaml --out-dir .tmp/demo
 ```
 
-接入自己的仓库时，先用 `rulecanon init --targets agents,claude,cursor` 建立规则源，编辑后运行 `rulecanon generate`。规则有改动时，先通过 `rulecanon diff` 审阅，再重新生成；在 CI 中运行 `rulecanon check`。
+编辑 `agents.yaml` 后，可先用 `rulecanon diff` 预览改动，再运行 `rulecanon generate` 同步；在 CI 中用 `rulecanon check` 持续检查。
 
 ![终端演示：手改 CLAUDE.md 后检查报漂移，重新生成后检查通过](https://raw.githubusercontent.com/emmy470/rulecanon/main/assets/demo.gif)
 
