@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "rulecanon"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Keep AI assistant rules in sync from one shared configuration."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -33,7 +33,7 @@ dev = [
 ]
 
 [tool.hatch.build.targets.sdist]
-only-include = ["src/rulecanon", "LICENSE", "README.md", "pyproject.toml"]
+only-include = ["src/rulecanon", "LICENSE", "README.md", "CHANGELOG.md", "pyproject.toml"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/rulecanon"]

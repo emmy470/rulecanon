@@ -10,7 +10,7 @@
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/)
 [![MIT License](https://img.shields.io/badge/License-MIT-20765C.svg)](https://github.com/emmy470/rulecanon/blob/main/LICENSE)
 
-> 当前为开发版，尚未发布 `v0.1` 或上架 PyPI。可从源码体验八种目标生成、只读检查与 GitHub Actions 集成。
+> 版本变更见 [Changelog](https://github.com/emmy470/rulecanon/blob/main/CHANGELOG.md)。下方示例可从源码运行。
 
 ## 安装
 
@@ -28,6 +28,8 @@ uv run rulecanon check --source examples/minimal/agents.yaml --out-dir .tmp/demo
 ```
 
 接入自己的仓库时，先用 `rulecanon init --targets agents,claude,cursor` 建立规则源，编辑后运行 `rulecanon generate`。规则有改动时，先通过 `rulecanon diff` 审阅，再重新生成；在 CI 中运行 `rulecanon check`。
+
+![终端演示：手改 CLAUDE.md 后检查报漂移，重新生成后检查通过](https://raw.githubusercontent.com/emmy470/rulecanon/main/assets/demo.gif)
 
 ## 它解决什么问题
 
@@ -87,7 +89,7 @@ lint:
 
 [仓库 CI](.github/workflows/ci.yml)检查格式、类型、构建与安装，并运行公开示例；本地测试源码无需上传。[复合 Action](action.yml)运行只读 `rulecanon check`，将诊断摘要写入 GitHub Actions Job Summary，不发 PR 评论，也不回显规则正文、差异或命中的凭据值。
 
-正式版本发布前，可以使用下列工作流体验 Action。示例固定到一个已通过托管 CI 的开发提交。
+下列工作流将 Action 固定到一个已通过托管 CI 的提交。
 
 ```yaml
 name: AI rules
