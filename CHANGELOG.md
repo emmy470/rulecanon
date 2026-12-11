@@ -2,6 +2,13 @@
 
 本文记录 rulecanon 面向使用者的版本变更。
 
+## [0.3.0] - 2026-12-11
+
+### 新增
+
+- `rulecanon history --base <Git ref>` 只读比较历史规则源与当前工作树。按规则 ID 列出新增、删除和修改，另列项目配置及目标覆盖项变化；报告不回显规则正文。纯 YAML 格式变化不算改动；现有生成文件漂移和 lint 判定不变。
+- 增加基于真实 Git 提交的安装版 CI 回归，验证格式等价、规则变更、错误和只读性。
+
 ## [0.2.2] - 2026-12-10
 
 新增 GitHub Copilot 项目级规则迁移。[GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.2.2)

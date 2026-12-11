@@ -11,6 +11,7 @@ import typer
 from rulecanon.checks import ALL_RULES, STATIC_RULES, blocking, inspect, select_rules
 from rulecanon.config import DEFAULT_SOURCE, ConfigError, load_source
 from rulecanon.generation import Drift, find_drift, plan_files, write_files
+from rulecanon.history import compare_history
 from rulecanon.importer import import_markdown
 from rulecanon.models import LintRule
 from rulecanon.report import markdown_error, markdown_report, text_report
@@ -114,6 +115,23 @@ def diff(
     except ConfigError as exc:
         _invalid(exc)
     _show_drift(drifts, previews=True)
+
+
+@app.command()
+def history(
+    base: Annotated[
+        str, typer.Option("--base", help="Local Git commit or ref to compare.")
+    ],
+    source: SourceOption = DEFAULT_SOURCE,
+) -> None:
+    """Compare a Git version of the rule source with the current worktree."""
+    try:
+        commit, changes = compare_history(source, base)
+    except ConfigError as exc:
+        _invalid(exc)
+    typer.echo(f"Base: {commit}")
+    for line in changes or ["No rule source changes."]:
+        typer.echo(line)
 
 
 @app.command()
