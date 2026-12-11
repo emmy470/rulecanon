@@ -15,10 +15,10 @@
 
 ## 安装
 
-需要 Python 3.11 或更新版本。使用 pipx 从 [GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.2.2) 安装 `v0.2.2`：
+需要 Python 3.11 或更新版本。使用 pipx 从 [GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.3.0) 安装 `v0.3.0`：
 
 ```console
-pipx install https://github.com/emmy470/rulecanon/releases/download/v0.2.2/rulecanon-0.2.2-py3-none-any.whl
+pipx install https://github.com/emmy470/rulecanon/releases/download/v0.3.0/rulecanon-0.3.0-py3-none-any.whl
 rulecanon --version
 ```
 
@@ -93,10 +93,24 @@ rulecanon import .github/copilot-instructions.md --write
 | `rulecanon init` / `list` | 初始化规则源 / 列出目标状态 |
 | `rulecanon import` / `import --write` | 预览已有 Markdown 的 YAML 规则源 / 仅新建规则源 |
 | `rulecanon generate` | 渲染并更新配置的目标文件 |
-| `rulecanon diff` / `generate --dry-run` | 预览统一差异，不写文件 |
+| `rulecanon diff` / `generate --dry-run` | 预览生成文件差异，不写文件 |
+| `rulecanon history --base <Git ref>` | 对比 Git 历史与工作树中的规则源，不写文件 |
 | `rulecanon generate --check` | 只读检查生成文件是否漂移，不运行 lint |
 | `rulecanon check` | 同时检查漂移和静态 lint，不写规则源或生成文件 |
 | `rulecanon lint --rules conflict,duplicate` | 选择 lint 类型；不指定 `--rules` 时运行除漂移外的全部检查 |
+
+## 对比 Git 历史中的规则
+
+从 `v0.3.0` 起，安装 Git 后可对比某次提交与当前工作树中的规则源。默认使用 `agents.yaml`；两边使用同一仓库相对路径。对比的是工作树文件，而不是暂存区。
+
+```console
+rulecanon history --base HEAD
+rulecanon history --base main --source config/agents.yaml
+```
+
+报告列出基准提交、按 ID 新增／删除／修改的规则、变化的字段名和覆盖项，也会单列项目、默认值、目标和 lint 配置的变化。规则正文及配置值不出现在报告中。仅调整 YAML 注释、映射键顺序、换行格式或规则列表顺序，不会报告变化；改规则 ID 则报告旧规则删除、新规则新增。
+
+命令只读取本地 Git 对象，不切换分支、不写文件、不拉取缺失对象。比较成功时退出 `0`（有变更也一样）；无效引用、历史或当前规则源缺失、配置无效等错误退出 `2`。如需检查生成文件是否漂移，继续用 `rulecanon diff` 或 `rulecanon check`。
 
 ## 规则源与生成文件
 

@@ -144,6 +144,53 @@ jobs:
           sed 's/Never run/Run/' agents.yaml > positive.yaml
           expect_exit 1 lint --rules dangerous --source positive.yaml
           grep -F 'error [dangerous]' "$report"
+      - name: Compare Git rule history with the installed wheel
+        run: |
+          cli="$GITHUB_WORKSPACE/.smoke/bin/rulecanon"
+          workdir="$(mktemp -d "$RUNNER_TEMP/rulecanon-history.XXXXXX")"
+          mkdir "$workdir/repo"
+          cd "$workdir/repo"
+          git init -q --template=
+          cat > agents.yaml <<'YAML'
+          version: 1
+          project: {name: history-smoke}
+          targets: [agents]
+          rules:
+            - {id: common, title: Checks, body: Base-only history fixture.}
+            - {id: retired, title: Notes, body: Retired fixture.}
+          YAML
+          git -c core.autocrlf=false add -- agents.yaml
+          git -c user.name=rulecanon-ci -c user.email=ci@example.invalid -c commit.gpgsign=false commit -qm baseline
+          base="$(git rev-parse HEAD)"
+          branch="$(git symbolic-ref HEAD)"
+          sed -i '1i# YAML comment only.' agents.yaml
+          "$cli" history --base "$base" > "$workdir/unchanged.txt"
+          grep -Fx 'No rule source changes.' "$workdir/unchanged.txt"
+          cat > agents.yaml <<'YAML'
+          project: {name: history-smoke}
+          version: 1
+          targets: [agents, copilot]
+          rules:
+            - {id: introduced, title: Review, body: Added fixture.}
+            - {id: common, title: Checks, body: Current-only history fixture., scope: src/**}
+          overrides: {copilot: {common: Override-only history fixture.}}
+          YAML
+          sha256sum agents.yaml .git/index > "$workdir/originals.sha"
+          "$cli" history --base HEAD > "$workdir/changes.txt"
+          grep -Fx "Base: $base" "$workdir/changes.txt"
+          grep -Fx 'Modified rule: common (body, scope)' "$workdir/changes.txt"
+          grep -Fx 'Added rule: introduced' "$workdir/changes.txt"
+          grep -Fx 'Removed rule: retired' "$workdir/changes.txt"
+          grep -Fx 'Modified config: targets' "$workdir/changes.txt"
+          grep -Fx 'Added override: copilot.common' "$workdir/changes.txt"
+          if grep -Fq 'history fixture.' "$workdir/changes.txt"; then exit 1; fi
+          status=0
+          "$cli" history --base missing-ref 2> "$workdir/error.txt" || status=$?
+          test "$status" -eq 2
+          grep -Fq 'local Git commit' "$workdir/error.txt"
+          sha256sum --check "$workdir/originals.sha"
+          test "$(git rev-parse HEAD)" = "$base"
+          test "$(git symbolic-ref HEAD)" = "$branch"
       - name: Generate files for the composite action smoke check
         run: .smoke/bin/rulecanon generate --source examples/minimal/agents.yaml --out-dir .tmp/ci-smoke
       - name: Run the public read-only action

@@ -103,7 +103,11 @@ def load_source(path: Path = DEFAULT_SOURCE) -> Source:
             text = stream.read()
     except (OSError, UnicodeError) as exc:
         raise ConfigError(f"{path}: could not read a UTF-8 rule source") from exc
+    return parse_source(text, path)
 
+
+def parse_source(text: str, path: Path) -> Source:
+    """Validate a rule source in memory; the path labels the diagnostics."""
     try:
         data, lines = _read_yaml(text)
         config = RuleConfig.model_validate(data)
