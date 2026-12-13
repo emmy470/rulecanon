@@ -101,7 +101,7 @@ jobs:
             .continue/rules/rulecanon.md .amazonq/rules/rulecanon.md > originals.sha
           "$cli" import .clinerules/rulecanon.md .roo/rules/rulecanon.md \
             .continue/rules/rulecanon.md .amazonq/rules/rulecanon.md \
-            --source imported.yaml
+            > imported.yaml
           grep -Fq -- '- cline' imported.yaml
           grep -Fq -- '- roo' imported.yaml
           grep -Fq -- '- continue' imported.yaml
