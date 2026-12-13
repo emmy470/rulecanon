@@ -32,6 +32,7 @@ jobs:
           .smoke/bin/rulecanon generate --source examples/minimal/agents.yaml --out-dir "$RUNNER_TEMP/rulecanon-demo"
           .smoke/bin/rulecanon generate --source examples/minimal/agents.yaml --out-dir "$RUNNER_TEMP/rulecanon-demo" --check
           .smoke/bin/rulecanon check --source examples/minimal/agents.yaml --out-dir "$RUNNER_TEMP/rulecanon-demo"
+          test "$(stat -c '%a' "$RUNNER_TEMP/rulecanon-demo/AGENTS.md")" = 644
           report="$RUNNER_TEMP/rulecanon-findings.md"
           status=0
           .smoke/bin/rulecanon check --source examples/findings/agents.yaml --format markdown > "$report" || status=$?
@@ -73,6 +74,43 @@ jobs:
           "$cli" check --out-dir review
           grep -Fq -- 'Use complete sentences in review notes for this fixture.' review/.github/copilot-instructions.md
           if grep -Fq -- 'Use complete sentences' review/AGENTS.md; then exit 1; fi
+          sha256sum --check originals.sha
+      - name: Verify mainstream agent targets with the installed wheel
+        run: |
+          cli="$GITHUB_WORKSPACE/.smoke/bin/rulecanon"
+          workdir="$(mktemp -d "$RUNNER_TEMP/rulecanon-agents.XXXXXX")"
+          cd "$workdir"
+          cat > agents.yaml <<'YAML'
+          version: 1
+          project: {name: agent-targets}
+          targets: [cline, roo, continue, amazonq]
+          rules:
+            - id: checks
+              title: Checks
+              body: Run the project checks before merging.
+          YAML
+          "$cli" generate
+          "$cli" generate --check
+          "$cli" check
+          test -f .clinerules/rulecanon.md
+          test -f .roo/rules/rulecanon.md
+          test -f .continue/rules/rulecanon.md
+          test -f .amazonq/rules/rulecanon.md
+          grep -Fq 'alwaysApply: true' .continue/rules/rulecanon.md
+          sha256sum .clinerules/rulecanon.md .roo/rules/rulecanon.md \
+            .continue/rules/rulecanon.md .amazonq/rules/rulecanon.md > originals.sha
+          "$cli" import .clinerules/rulecanon.md .roo/rules/rulecanon.md \
+            .continue/rules/rulecanon.md .amazonq/rules/rulecanon.md \
+            --source imported.yaml
+          grep -Fq -- '- cline' imported.yaml
+          grep -Fq -- '- roo' imported.yaml
+          grep -Fq -- '- continue' imported.yaml
+          grep -Fq -- '- amazonq' imported.yaml
+          "$cli" import .clinerules/rulecanon.md .roo/rules/rulecanon.md \
+            .continue/rules/rulecanon.md .amazonq/rules/rulecanon.md \
+            --source imported.yaml --write
+          "$cli" generate --source imported.yaml --out-dir round-trip
+          "$cli" check --source imported.yaml --out-dir round-trip
           sha256sum --check originals.sha
       - name: Verify drift and lint regressions with the installed wheel
         run: |

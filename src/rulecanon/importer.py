@@ -10,8 +10,22 @@ from yaml.nodes import ScalarNode
 
 from rulecanon.config import DEFAULT_SOURCE, ConfigError
 from rulecanon.models import Project, Rule, RuleConfig, TargetName
+from rulecanon.targets.base import owns_content
 
-_INPUT_TARGETS: dict[str, TargetName] = {"AGENTS.MD": "agents", "CLAUDE.MD": "claude"}
+_INPUT_TARGETS: dict[str, TargetName] = {
+    "AGENTS.MD": "agents",
+    "CLAUDE.MD": "claude",
+    ".CLINERULES": "cline",
+    ".ROORULES": "roo",
+}
+_NESTED_INPUTS: dict[tuple[str, ...], TargetName] = {
+    (".github", "copilot-instructions.md"): "copilot",
+    (".clinerules", "rulecanon.md"): "cline",
+    (".cline", "rules", "rulecanon.md"): "cline",
+    (".roo", "rules", "rulecanon.md"): "roo",
+    (".continue", "rules", "rulecanon.md"): "continue",
+    (".amazonq", "rules", "rulecanon.md"): "amazonq",
+}
 _DEFAULT_INPUTS = (Path("AGENTS.md"), Path("CLAUDE.md"))
 _HEADING = re.compile(r"^#{1,2}[ \t]+(.+)$")
 _CLOSING_HASHES = re.compile(r"(?:^|[ \t]+)#+[ \t]*$")
@@ -60,6 +74,18 @@ def _headings(lines: list[str]) -> Iterator[tuple[int, str]]:
 
 
 def _sections(text: str, filename: str) -> Iterator[tuple[str, str]]:
+    if owns_content(text):
+        lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+        start = next(
+            (
+                index
+                for index, line in enumerate(lines)
+                if line.startswith("## ") and _HEADING.fullmatch(line)
+            ),
+            None,
+        )
+        if start is not None:
+            text = "\n".join(lines[start:])
     lines = text.split("\n")
     start, title = 0, filename
     for end, next_title in chain(_headings(lines), ((len(lines), ""),)):
@@ -74,27 +100,36 @@ def _sections(text: str, filename: str) -> Iterator[tuple[str, str]]:
 
 def _input_location(path: Path) -> tuple[TargetName, Path]:
     """Identify the target and its project root from the native input path."""
-    target = _INPUT_TARGETS.get(path.name.upper())
-    if (
-        path.name.casefold() == "copilot-instructions.md"
-        and path.parent.name.casefold() == ".github"
-    ):
-        target = "copilot"
-    if target is None:
+    parts = tuple(part.casefold() for part in path.parts)
+    for layout, nested_target in _NESTED_INPUTS.items():
+        if parts[-len(layout) :] == layout:
+            try:
+                resolved_parent = path.parent.resolve()
+                root_path = path.parent
+                for _ in range(len(layout) - 1):
+                    root_path = root_path.parent
+                root = root_path.resolve()
+                expected_parent = root.joinpath(*layout[:-1])
+                if resolved_parent != expected_parent:
+                    raise ConfigError(
+                        f"{path}: {layout[0]} must be inside its project directory"
+                    )
+                return nested_target, root
+            except (OSError, RuntimeError) as exc:
+                raise ConfigError(
+                    f"{path}: could not resolve the input directory"
+                ) from exc
+
+    root_target = _INPUT_TARGETS.get(path.name.upper())
+    if root_target is None:
         raise ConfigError(
             f"{path}: import supports only AGENTS.md, CLAUDE.md, "
-            "and .github/copilot-instructions.md"
+            "and canonical Copilot, Cline, Roo Code, Continue, "
+            "or Amazon Q rule files"
         )
     try:
         parent = path.parent.resolve()
-        if target == "copilot":
-            root = path.parent.parent.resolve()
-            if parent != root / path.parent.name:
-                raise ConfigError(
-                    f"{path}: .github must be inside its project directory"
-                )
-            return target, root
-        return target, parent
+        return root_target, parent
     except (OSError, RuntimeError) as exc:
         raise ConfigError(f"{path}: could not resolve the input directory") from exc
 

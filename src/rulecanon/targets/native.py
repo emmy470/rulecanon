@@ -74,6 +74,27 @@ class WindsurfAdapter:
         ]
 
 
+class ContinueAdapter:
+    name: TargetName = "continue"
+    default_path = ".continue/rules/rulecanon.md"
+    managed_patterns = (default_path,)
+
+    def render(self, config: RuleConfig) -> Sequence[Artifact]:
+        markdown = markdown_document(config, self.name)
+        return [
+            Artifact(
+                PurePosixPath(self.default_path),
+                frontmatter(
+                    {
+                        "description": f"{config.project.name} project rules",
+                        "alwaysApply": True,
+                    },
+                    markdown,
+                ),
+            )
+        ]
+
+
 class AiderAdapter:
     name: TargetName = "aider"
     default_path = ".aider.conf.yml"

@@ -1,5 +1,7 @@
 """Compute expected files once for generation and read-only inspection."""
 
+import os
+import stat
 from collections.abc import Sequence
 from dataclasses import dataclass
 from difflib import unified_diff
@@ -195,9 +197,14 @@ def _write_file(file: PlannedFile) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary: Path | None = None
     try:
+        mode = stat.S_IMODE(destination.stat().st_mode)
+    except FileNotFoundError:
+        mode = 0o644
+    try:
         with NamedTemporaryFile(dir=destination.parent, delete=False) as stream:
             temporary = Path(stream.name)
             stream.write(file.artifact.content.encode("utf-8"))
+        os.chmod(temporary, mode)
         temporary.replace(destination)
     finally:
         if temporary is not None:

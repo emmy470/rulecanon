@@ -153,9 +153,7 @@ def init(
 def import_rules(
     paths: Annotated[
         list[Path] | None,
-        typer.Argument(
-            help="AGENTS.md, CLAUDE.md, or .github/copilot-instructions.md."
-        ),
+        typer.Argument(help="An existing Markdown rule file for a supported target."),
     ] = None,
     source: Annotated[
         Path | None,
@@ -168,7 +166,7 @@ def import_rules(
     """Preview YAML from existing Markdown rules.
 
     Without paths, import AGENTS.md and CLAUDE.md from the current directory.
-    Pass .github/copilot-instructions.md explicitly to import Copilot rules.
+    Pass a native tool rule file to import that target explicitly.
     """
     try:
         default_path, content = import_markdown(paths or ())

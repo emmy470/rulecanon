@@ -2,6 +2,18 @@
 
 本文记录 rulecanon 面向使用者的版本变更。
 
+## [0.4.0] - 2026-12-13
+
+### 新增
+
+- 增加 Cline、Roo Code、Continue 和 Amazon Q Developer 目标，生成 `.clinerules/rulecanon.md`、`.roo/rules/rulecanon.md`、`.continue/rules/rulecanon.md` 和 `.amazonq/rules/rulecanon.md`。
+- `rulecanon import` 可显式导入上述四个目标的原生规则文件，并识别由 rulecanon 自己生成的文件，避免把生成头和项目说明重复导入为规则。
+
+### 修复
+
+- Linux 和 macOS 上的原子写入现在保留已有文件权限，新建规则文件使用 `0644`，不再继承临时文件的 `0600` 权限。
+- CI 接入文档改用当前发行标签，并补充新目标、导入、漂移检查和文件权限回归。
+
 ## [0.3.0] - 2026-12-11
 
 ### 新增

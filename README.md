@@ -4,7 +4,7 @@
 
 # rulecanon · AI 助手规则同步与校验
 
-**在一份 `agents.yaml` 中定义规则，为八种目标生成规则文件，并在 CI 中检查漂移与冲突。**
+**在一份 `agents.yaml` 中定义规则，为十二种目标生成规则文件，并在 CI 中检查漂移与冲突。**
 
 [![CI](https://github.com/emmy470/rulecanon/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/emmy470/rulecanon/actions/workflows/ci.yml?query=branch%3Amain)
 [![PyPI](https://img.shields.io/pypi/v/rulecanon.svg?logo=pypi)](https://pypi.org/project/rulecanon/)
@@ -15,10 +15,10 @@
 
 ## 安装
 
-需要 Python 3.11 或更新版本。使用 pipx 从 [GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.3.0) 安装 `v0.3.0`：
+需要 Python 3.11 或更新版本。使用 pipx 从 [GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.4.0) 安装 `v0.4.0`：
 
 ```console
-pipx install https://github.com/emmy470/rulecanon/releases/download/v0.3.0/rulecanon-0.3.0-py3-none-any.whl
+pipx install https://github.com/emmy470/rulecanon/releases/download/v0.4.0/rulecanon-0.4.0-py3-none-any.whl
 rulecanon --version
 ```
 
@@ -35,7 +35,7 @@ uv sync --locked --python 3.11 --extra dev
 在自己的仓库里运行：
 
 ```console
-rulecanon init --targets agents,claude,cursor
+rulecanon init --targets agents,claude,cursor,cline,roo,continue,amazonq
 rulecanon generate
 rulecanon check
 ```
@@ -81,6 +81,18 @@ rulecanon import .github/copilot-instructions.md --write
 
 命令默认在项目根（不是 `.github`）新建 `agents.yaml`。导入的规则仅适用于 `copilot`，生成到 `.github/copilot-instructions.md`；不扫描 `.github/instructions/` 的作用域规则。已有 `agents.yaml` 时先预览，或用 `--source` 输出另一份草稿审阅。
 
+### 更多 Agent（`v0.4.0` 起）
+
+新增 Cline、Roo Code、Continue 和 Amazon Q Developer 项目规则。它们与原有目标使用同一规则源、优先级、作用域和目标覆盖：
+
+```console
+rulecanon init --targets cline,roo,continue,amazonq
+rulecanon import .clinerules/rulecanon.md .roo/rules/rulecanon.md \
+  .continue/rules/rulecanon.md .amazonq/rules/rulecanon.md
+```
+
+Zed、Junie、Goose 和 OpenHands 当前优先读取 `AGENTS.md`，继续使用 `agents` 目标即可，不需要再生成同类副本。
+
 ## 它解决什么问题
 
 多个工具各读各的规则文件。团队更新一份配置时，其他副本可能已经过期，甚至要求相反的行为。rulecanon 的目标是把可编辑规则集中在一处，让生成和检查使用同一份输入。
@@ -124,12 +136,16 @@ rulecanon history --base main --source config/agents.yaml
 | `claude` | [Claude Code](https://code.claude.com/docs/en/memory)：`CLAUDE.md` |
 | `cursor` | [Cursor Project Rules](https://cursor.com/docs/context/rules)：`.cursor/rules/rulecanon-*.mdc` |
 | `copilot` | [GitHub Copilot](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-custom-instructions)：`.github/copilot-instructions.md` |
+| `cline` | [Cline Rules](https://docs.cline.bot/customization/cline-rules)：`.clinerules/rulecanon.md` |
+| `roo` | [Roo Code Rules](https://docs.roocode.com/features/rules)：`.roo/rules/rulecanon.md` |
+| `continue` | [Continue Rules](https://docs.continue.dev/customize/deep-dives/rules)：`.continue/rules/rulecanon.md` |
+| `amazonq` | [Amazon Q Markdown Rules](https://docs.aws.amazon.com/amazonq/latest/qdeveloper-ug/context-project-rules.html)：`.amazonq/rules/rulecanon.md` |
 | `gemini` | [Gemini CLI](https://geminicli.com/docs/cli/gemini-md)：`GEMINI.md` |
 | `windsurf` | [Windsurf Workspace Rules](https://docs.windsurf.com/windsurf/cascade/memories)：`.windsurf/rules/rulecanon.md` |
 | `aider` | [Aider 配置](https://aider.chat/docs/config/aider_conf.html)：`.aider.conf.yml`（只读引用 `RULECANON.CONVENTIONS.md`） |
 | `agents-yaml` | `AGENTS.generated.yaml`：完整的结构化规则快照，避免与输入 `agents.yaml` 在大小写不敏感的文件系统上重名 |
 
-`applies_to` 控制规则进入哪些工具的生成文件。Cursor 支持 glob 原生作用域；其他 Markdown 输出把 `scope` 保留为说明文字。结构化快照包含所有规则与覆盖配置，不作为编辑入口。
+`applies_to` 控制规则进入哪些工具的生成文件。Cursor 支持 glob 原生作用域；其他 Markdown 输出把 `scope` 保留为说明文字。Continue 文件带有“始终应用”的前置元数据。结构化快照包含所有规则与覆盖配置，不作为编辑入口。
 
 ## 检查规则与退出码
 
@@ -168,7 +184,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: emmy470/rulecanon@53b49fdfdda6999776b3e70304622ed398145c14
+      - uses: emmy470/rulecanon@v0.4.0
         with:
           source: agents.yaml
           # out-dir: .                  # 默认使用源文件所在目录
@@ -197,7 +213,7 @@ uv run rulecanon check --source examples/findings/agents.yaml --format markdown
 
 ## 路线图
 
-当前版本支持八种目标、静态 lint、只读 CI 检查，以及已有 `AGENTS.md` / `CLAUDE.md` 的迁移。更多导入目标根据使用反馈安排，语义级冲突检测留待后续版本。
+当前版本支持十二种目标、静态 lint、只读 CI 检查，以及已有 `AGENTS.md`、`CLAUDE.md` 和原生项目规则文件的迁移。更多导入目标根据使用反馈安排，语义级冲突检测留待后续版本。
 
 ## License / Contributing
 
