@@ -1,0 +1,228 @@
+<p align="center">
+  <a href="https://github.com/emmy470/rulecanon/blob/main/README.md">简体中文</a> · <strong>English</strong>
+</p>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/emmy470/rulecanon/main/assets/logo.svg" width="112" alt="rulecanon · AI assistant rule synchronization and validation">
+</p>
+
+# rulecanon · AI assistant rule synchronization and validation
+
+**Define rules once in `agents.yaml`, generate rule files for twelve targets, and check for drift and conflicts in CI.**
+
+[![CI](https://github.com/emmy470/rulecanon/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/emmy470/rulecanon/actions/workflows/ci.yml?query=branch%3Amain)
+[![PyPI](https://img.shields.io/pypi/v/rulecanon.svg?logo=pypi)](https://pypi.org/project/rulecanon/)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/)
+[![MIT License](https://img.shields.io/badge/License-MIT-20765C.svg)](https://github.com/emmy470/rulecanon/blob/main/LICENSE)
+
+> See the [changelog](https://github.com/emmy470/rulecanon/blob/main/CHANGELOG.md) for version changes and [GitHub Releases](https://github.com/emmy470/rulecanon/releases) for distributions and checksums.
+
+## Installation
+
+Python 3.11 or newer is required. Install `v0.4.0` from the [GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.4.0) with pipx:
+
+```console
+pipx install https://github.com/emmy470/rulecanon/releases/download/v0.4.0/rulecanon-0.4.0-py3-none-any.whl
+rulecanon --version
+```
+
+If an older version is already installed with pipx, add `--force` to the command above to upgrade. You can also run `pipx install rulecanon` to install from PyPI, then use `rulecanon --version` to confirm that the installation includes the features you need.
+
+To work on rulecanon from source, synchronize the development environment from the repository root with [uv](https://docs.astral.sh/uv/):
+
+```console
+uv sync --locked --python 3.11 --extra dev
+```
+
+## Quick start
+
+Run these commands in your own repository:
+
+```console
+rulecanon init --targets agents,claude,cursor,cline,roo,continue,amazonq
+rulecanon generate
+rulecanon check
+```
+
+You can also run the synthetic example bundled with the rulecanon source repository:
+
+```console
+uv run rulecanon generate --source examples/minimal/agents.yaml --out-dir .tmp/demo
+uv run rulecanon check --source examples/minimal/agents.yaml --out-dir .tmp/demo
+```
+
+After editing `agents.yaml`, use `rulecanon diff` to preview changes before synchronizing them with `rulecanon generate`. Use `rulecanon check` in CI for continuous validation.
+
+![Terminal demo: a manual CLAUDE.md edit causes a drift finding, then regeneration makes the check pass](https://raw.githubusercontent.com/emmy470/rulecanon/main/assets/demo.gif)
+
+## Migrating existing rules
+
+After installing `v0.2.0` or newer, run these commands in the project that you want to migrate:
+
+```console
+rulecanon import
+rulecanon import --write
+rulecanon generate --out-dir .tmp/rulecanon-review
+rulecanon check --out-dir .tmp/rulecanon-review
+```
+
+The first command only prints a YAML preview, including the original rule text. Only `--write` creates `agents.yaml`, and it never overwrites an existing file. The original Markdown files remain unchanged throughout. You can explicitly select rule files in the same project, or use `--source` to choose a new rule source path:
+
+```console
+rulecanon import AGENTS.md --write --source "review draft.yaml"
+```
+
+By default, import reads only `AGENTS.md` and `CLAUDE.md` in the current directory. When you pass explicit file paths, it creates the rule source in the owning project root by default. Common level-one and level-two headings become rule entries, preserving each file's body, section order, and original target applicability. Import does not expand `@` references, infer directory scopes, or merge rules across targets, and it does not guarantee that generated formatting will match the source byte for byte. Review the rule source and generated output in a separate directory before deciding which rules to share or which existing files to manage with rulecanon.
+
+### GitHub Copilot (available since `v0.2.2`)
+
+Project-level Copilot rules must be selected explicitly. You can import them alone or list other existing rule files from the same project in one command:
+
+```console
+rulecanon import .github/copilot-instructions.md
+rulecanon import .github/copilot-instructions.md --write
+```
+
+The command creates `agents.yaml` in the project root by default, rather than under `.github`. Imported rules apply only to `copilot` and are generated to `.github/copilot-instructions.md`. Rule files under `.github/instructions/` are not scanned. If `agents.yaml` already exists, preview the import first or use `--source` to write a separate draft for review.
+
+### More agents (available since `v0.4.0`)
+
+This version adds project rules for Cline, Roo Code, Continue, and Amazon Q Developer. They use the same rule source, priorities, scopes, and target overrides as the existing targets:
+
+```console
+rulecanon init --targets cline,roo,continue,amazonq
+rulecanon import .clinerules/rulecanon.md .roo/rules/rulecanon.md \
+  .continue/rules/rulecanon.md .amazonq/rules/rulecanon.md
+```
+
+Zed, Junie, Goose, and OpenHands currently prefer `AGENTS.md`, so use the `agents` target for them without generating duplicate copies.
+
+## What problem does it solve?
+
+Different tools read different rule files. When a team updates one configuration, other copies can become stale or even require conflicting behavior. rulecanon keeps editable rules in one place so generation and validation use the same input.
+
+## Command reference
+
+| Command | Purpose |
+|---|---|
+| `rulecanon --help` / `--version` | Show help / the installed version |
+| `rulecanon init` / `list` | Create a rule source / list target status |
+| `rulecanon import` / `import --write` | Preview a YAML rule source from existing Markdown / create a new rule source only |
+| `rulecanon generate` | Render and update files for configured targets |
+| `rulecanon diff` / `generate --dry-run` | Preview generated file differences without writing files |
+| `rulecanon history --base <Git ref>` | Compare the rule source in Git history with the working tree without writing files |
+| `rulecanon generate --check` | Check generated files for drift without running lint |
+| `rulecanon check` | Check both drift and static lint without modifying the rule source or generated files |
+| `rulecanon lint --rules conflict,duplicate` | Select lint types. Without `--rules`, run all checks except drift |
+
+## Compare rules with Git history
+
+Since `v0.3.0`, you can compare a commit with the rule source in the current working tree when Git is installed. The command uses `agents.yaml` by default, with the same repository-relative path on both sides. It compares the working-tree file rather than the index.
+
+```console
+rulecanon history --base HEAD
+rulecanon history --base main --source config/agents.yaml
+```
+
+The report lists the base commit, rules added, removed, or modified by ID, the fields that changed, and override changes. It also reports changes to project settings, defaults, targets, and lint configuration. Rule bodies and configuration values do not appear in the report. Changes limited to YAML comments, mapping-key order, line endings, or rule-list order are not reported. Changing a rule ID is reported as removal of the old rule and addition of the new rule.
+
+The command reads only local Git objects. It does not switch branches, write files, or fetch missing objects. A successful comparison exits with `0`, even when changes are found. Invalid references, a missing rule source in history or the working tree, invalid configuration, and similar errors exit with `2`. To check generated files for drift, continue using `rulecanon diff` or `rulecanon check`.
+
+## Rule sources and generated files
+
+The [minimal `agents.yaml` example](examples/minimal/agents.yaml) uses synthetic data. By default, it generates `agents` and `claude`. Use `targets` to select other targets. If `--out-dir` is omitted, output is written beside the rule source in the same project directory. `diff`, `generate --dry-run`, and `generate --check` do not write files.
+
+`generate` preserves files that do not contain a generation marker. Run `diff` first to review changes and migrate existing rules. Only an explicit `generate --force` can replace those files, and the source configuration remains protected. Since `v0.2.1`, disabling a target or deleting or renaming a Cursor rule causes validation to report the remaining managed file as `obsolete`, which the maintainer reviews and removes manually.
+
+| Target ID | Generated path |
+|---|---|
+| `agents` | [AGENTS.md format](https://agents.md/): `AGENTS.md` |
+| `claude` | [Claude Code](https://code.claude.com/docs/en/memory): `CLAUDE.md` |
+| `cursor` | [Cursor Project Rules](https://cursor.com/docs/context/rules): `.cursor/rules/rulecanon-*.mdc` |
+| `copilot` | [GitHub Copilot](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-custom-instructions): `.github/copilot-instructions.md` |
+| `cline` | [Cline Rules](https://docs.cline.bot/customization/cline-rules): `.clinerules/rulecanon.md` |
+| `roo` | [Roo Code Rules](https://docs.roocode.com/features/rules): `.roo/rules/rulecanon.md` |
+| `continue` | [Continue Rules](https://docs.continue.dev/customize/deep-dives/rules): `.continue/rules/rulecanon.md` |
+| `amazonq` | [Amazon Q Markdown Rules](https://docs.aws.amazon.com/amazonq/latest/qdeveloper-ug/context-project-rules.html): `.amazonq/rules/rulecanon.md` |
+| `gemini` | [Gemini CLI](https://geminicli.com/docs/cli/gemini-md): `GEMINI.md` |
+| `windsurf` | [Windsurf Workspace Rules](https://docs.windsurf.com/windsurf/cascade/memories): `.windsurf/rules/rulecanon.md` |
+| `aider` | [Aider configuration](https://aider.chat/docs/config/aider_conf.html): `.aider.conf.yml` (read-only reference to `RULECANON.CONVENTIONS.md`) |
+| `agents-yaml` | `AGENTS.generated.yaml`: a complete structured rule snapshot that avoids a name collision with the input `agents.yaml` on case-insensitive file systems |
+
+`applies_to` controls which tool files include a rule. Cursor supports native glob scopes. Other Markdown outputs retain `scope` as explanatory text. Continue files include the "always apply" frontmatter. The structured snapshot contains every rule and override and is not intended as an editing entry point.
+
+## Checks and exit codes
+
+| Default level | Checks |
+|---|---|
+| `error` | `drift` (missing, modified, or obsolete outputs), `dangerous` (dangerous instructions or suspected credentials), `hidden_char` (zero-width characters, bidirectional text controls, and similar characters) |
+| `warn` | `conflict`, `scope_conflict`, `duplicate`, `bloat` (a single file exceeding the estimated token limit) |
+
+For `check` and `lint`, exit code `0` means there are no blocking findings (warnings may still exist), `1` means an error occurred or a `fail_on` rule matched, and `2` means invalid configuration, arguments, or paths. For `generate --check`, `1` means drift and nothing else.
+
+Configure policy at the top level of the project's rule source, or temporarily make conflict warnings blocking with `rulecanon check --fail-on conflict`. The `conflict` blocking policy also includes `scope_conflict`.
+
+```yaml
+lint:
+  fail_on: [conflict]
+  token_limit: 4000
+```
+
+Conflict detection matches explicit contradictory expressions in Chinese and English. Since `v0.2.1`, validation compares the same instruction object within one rule and among rules that apply to common targets. Different non-global globs are not inferred to overlap.
+
+## CI integration
+
+The [repository CI](.github/workflows/ci.yml) checks formatting, types, builds, and installation, then runs public examples. Local test source code is not uploaded. The [composite Action](action.yml) runs read-only `rulecanon check`, writes the diagnostic summary to the GitHub Actions Job Summary, does not post PR comments, and does not echo rule bodies, diffs, or matched credential values.
+
+The following workflow pins the Action to a release that passed hosted CI.
+
+```yaml
+name: AI rules
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  rulecanon:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: emmy470/rulecanon@v0.4.0
+        with:
+          source: agents.yaml
+          # out-dir: .                  # defaults to the source file's directory
+          # fail-on: conflict            # conflicts warn by default
+```
+
+The [synthetic example](examples/findings/agents.yaml) demonstrates all seven finding categories in one command. It is expected to exit with `1` while leaving the source and existing generated files unchanged:
+
+```console
+uv run rulecanon check --source examples/findings/agents.yaml --format markdown
+```
+
+## Who uses it?
+
+The first integration is rulecanon's own synthetic examples. There are currently no external adoption cases.
+
+## How it differs from manual maintenance
+
+Copying rules by hand depends on conventions. rulecanon replaces manual synchronization with deterministic generation and line-level difference checks while preserving each tool's native file format.
+
+## FAQ
+
+**Does it execute commands written in rules?** The design only reads and processes rule text. It does not execute it.
+
+**Where do local tests and development records live?** Tests live in `tests/`, and development records live in `docs/dev/`. Both directories are excluded by `.gitignore`. Public documentation and synthetic examples are unaffected.
+
+## Roadmap
+
+The current version supports twelve targets, static lint, read-only CI checks, and migration from existing `AGENTS.md`, `CLAUDE.md`, and native project rule files. Additional import targets will follow user feedback. Semantic conflict detection is reserved for a future version.
+
+## License / Contributing
+
+[MIT License](LICENSE). In a development workspace that includes local tests, run `uv run pytest`. Public clones do not include this local test suite.
+
+## Author and acknowledgements
+
+- **Author:** GitHub: https://github.com/emmy470 | Gitee: https://gitee.com/KingSleyF

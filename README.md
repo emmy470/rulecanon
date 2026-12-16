@@ -1,4 +1,8 @@
 <p align="center">
+  <strong>简体中文</strong> · <a href="https://github.com/emmy470/rulecanon/blob/main/README.en.md">English</a>
+</p>
+
+<p align="center">
   <img src="https://raw.githubusercontent.com/emmy470/rulecanon/main/assets/logo.svg" width="112" alt="rulecanon · AI 助手规则同步与校验">
 </p>
 
