@@ -19,10 +19,10 @@
 
 ## Installation
 
-Python 3.11 or newer is required. Install `v0.4.0` from the [GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.4.0) with pipx:
+Python 3.11 or newer is required. Install `v0.4.1` from the [GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.4.1) with pipx:
 
 ```console
-pipx install https://github.com/emmy470/rulecanon/releases/download/v0.4.0/rulecanon-0.4.0-py3-none-any.whl
+pipx install https://github.com/emmy470/rulecanon/releases/download/v0.4.1/rulecanon-0.4.1-py3-none-any.whl
 rulecanon --version
 ```
 
@@ -172,7 +172,7 @@ Conflict detection matches explicit contradictory expressions in Chinese and Eng
 
 ## CI integration
 
-The [repository CI](.github/workflows/ci.yml) checks formatting, types, builds, and installation, then runs public examples. Local test source code is not uploaded. The [composite Action](action.yml) runs read-only `rulecanon check`, writes the diagnostic summary to the GitHub Actions Job Summary, does not post PR comments, and does not echo rule bodies, diffs, or matched credential values.
+The [repository CI](.github/workflows/ci.yml) runs the public test suite with a 95% coverage gate on Linux, Windows, and macOS using Python 3.11 and 3.14. It also checks formatting, types, builds, and installation, then runs public examples. The [composite Action](action.yml) runs read-only `rulecanon check`, writes the diagnostic summary to the GitHub Actions Job Summary, does not post PR comments, and does not echo rule bodies, diffs, or matched credential values.
 
 The following workflow pins the Action to a release that passed hosted CI.
 
@@ -188,7 +188,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: emmy470/rulecanon@v0.4.0
+      - uses: emmy470/rulecanon@v0.4.1
         with:
           source: agents.yaml
           # out-dir: .                  # defaults to the source file's directory
@@ -213,7 +213,7 @@ Copying rules by hand depends on conventions. rulecanon replaces manual synchron
 
 **Does it execute commands written in rules?** The design only reads and processes rule text. It does not execute it.
 
-**Where do local tests and development records live?** Tests live in `tests/`, and development records live in `docs/dev/`. Both directories are excluded by `.gitignore`. Public documentation and synthetic examples are unaffected.
+**Where do tests and development records live?** Tests live in the public `tests/` directory and use synthetic fixtures only. Local development records live in `docs/dev/`, which is excluded by `.gitignore`. Public documentation and synthetic examples are unaffected.
 
 ## Roadmap
 
@@ -221,7 +221,7 @@ The current version supports twelve targets, static lint, read-only CI checks, a
 
 ## License / Contributing
 
-[MIT License](LICENSE). In a development workspace that includes local tests, run `uv run pytest`. Public clones do not include this local test suite.
+[MIT License](LICENSE). From the repository root, run `uv run pytest` to execute the public test suite with a 95% coverage gate. CI also validates Python 3.11 and 3.14 across Linux, Windows, and macOS.
 
 ## Author and acknowledgements
 

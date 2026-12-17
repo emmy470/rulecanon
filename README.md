@@ -19,10 +19,10 @@
 
 ## 安装
 
-需要 Python 3.11 或更新版本。使用 pipx 从 [GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.4.0) 安装 `v0.4.0`：
+需要 Python 3.11 或更新版本。使用 pipx 从 [GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.4.1) 安装 `v0.4.1`：
 
 ```console
-pipx install https://github.com/emmy470/rulecanon/releases/download/v0.4.0/rulecanon-0.4.0-py3-none-any.whl
+pipx install https://github.com/emmy470/rulecanon/releases/download/v0.4.1/rulecanon-0.4.1-py3-none-any.whl
 rulecanon --version
 ```
 
@@ -172,7 +172,7 @@ lint:
 
 ## CI 集成
 
-[仓库 CI](.github/workflows/ci.yml)检查格式、类型、构建与安装，并运行公开示例；本地测试源码无需上传。[复合 Action](action.yml)运行只读 `rulecanon check`，将诊断摘要写入 GitHub Actions Job Summary，不发 PR 评论，也不回显规则正文、差异或命中的凭据值。
+[仓库 CI](.github/workflows/ci.yml)在 Linux、Windows、macOS 上以 Python 3.11 和 3.14 运行公开测试及 95% 覆盖率门禁，同时检查格式、类型、构建与安装并运行公开示例。[复合 Action](action.yml)运行只读 `rulecanon check`，将诊断摘要写入 GitHub Actions Job Summary，不发 PR 评论，也不回显规则正文、差异或命中的凭据值。
 
 下列工作流将 Action 固定到一个已通过托管 CI 的提交。
 
@@ -188,7 +188,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: emmy470/rulecanon@v0.4.0
+      - uses: emmy470/rulecanon@v0.4.1
         with:
           source: agents.yaml
           # out-dir: .                  # 默认使用源文件所在目录
@@ -213,7 +213,7 @@ uv run rulecanon check --source examples/findings/agents.yaml --format markdown
 
 **会执行规则里写的命令吗？** 设计只读取和处理规则文本，不执行其中的内容。
 
-**本地测试和开发记录放哪里？** 测试放在 `tests/`，开发过程文档放在 `docs/dev/`。这两个目录由 `.gitignore` 排除；公开文档与合成示例不受影响。
+**测试和开发记录放哪里？** 测试位于公开的 `tests/` 目录，全部使用合成示例；本地开发过程文档放在 `docs/dev/`，由 `.gitignore` 排除。公开文档与合成示例不受影响。
 
 ## 路线图
 
@@ -221,7 +221,7 @@ uv run rulecanon check --source examples/findings/agents.yaml --format markdown
 
 ## License / Contributing
 
-[MIT License](LICENSE)。在包含本地测试的开发工作区，运行 `uv run pytest`。公开克隆不包含这套本地测试。
+[MIT License](LICENSE)。在仓库根目录运行 `uv run pytest` 执行公开测试，覆盖率低于 95% 时失败；CI 还会在 Linux、Windows、macOS 上验证 Python 3.11 和 3.14。
 
 ## 作者与致谢
 
