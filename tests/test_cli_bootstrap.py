@@ -7,7 +7,7 @@ from typer.testing import CliRunner
 
 from rulecanon.cli import app
 
-runner = CliRunner()
+runner = CliRunner(env={"COLUMNS": "200", "NO_COLOR": "1", "TERM": "dumb"})
 
 
 def test_help() -> None:
@@ -39,6 +39,9 @@ def test_module_entry_point_runs_help(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setattr(sys, "argv", ["rulecanon", "--help"])
+    monkeypatch.setenv("COLUMNS", "200")
+    monkeypatch.setenv("NO_COLOR", "1")
+    monkeypatch.setenv("TERM", "dumb")
     with pytest.raises(SystemExit) as exc:
         runpy.run_module("rulecanon", run_name="__main__")
     assert exc.value.code == 0
