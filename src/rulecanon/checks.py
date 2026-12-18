@@ -11,6 +11,7 @@ from rulecanon.config import ConfigError, Source
 from rulecanon.generation import PlannedFile, compare_file
 from rulecanon.lint_patterns import claims, risky_categories
 from rulecanon.models import LintRule, Rule, Severity, StaticRule, TargetName
+from rulecanon.scopes import is_global_scope, scopes_overlap
 from rulecanon.targets import TARGETS
 
 STATIC_RULES: tuple[StaticRule, ...] = get_args(StaticRule)
@@ -149,9 +150,9 @@ def _rule_findings(source: Source, rules: Collection[LintRule]) -> list[Finding]
         a, b = left.rule, right.rule
         if a.id == b.id or not left.tools & right.tools:
             continue
-        same_scope = a.scope == b.scope
-        if not same_scope and "**/*" not in (a.scope, b.scope):
+        if not scopes_overlap(a.scope, b.scope):
             continue
+        both_scoped = not is_global_scope(a.scope) and not is_global_scope(b.scope)
         names = tuple(sorted((a.id, b.id)))
         label = f"Rules {names[0]} and {names[1]}"
         if compare_claims:
@@ -163,7 +164,7 @@ def _rule_findings(source: Source, rules: Collection[LintRule]) -> list[Finding]
             if opposing:
                 code: StaticRule = (
                     "scope_conflict"
-                    if same_scope and a.scope != "**/*" and a.priority == b.priority
+                    if both_scoped and a.priority == b.priority
                     else "conflict"
                 )
                 identity = (code, names[0], names[1])

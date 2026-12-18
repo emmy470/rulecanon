@@ -203,6 +203,48 @@ jobs:
           sed 's/Never run/Run/' agents.yaml > positive.yaml
           expect_exit 1 lint --rules dangerous --source positive.yaml
           grep -F 'error [dangerous]' "$report"
+
+          # Semantic normalization and overlapping glob scopes.
+          mkdir "$workdir/semantic"
+          cd "$workdir/semantic"
+          cat > agents.yaml <<'YAML'
+          version: 1
+          project: {name: semantic-smoke}
+          targets: [agents]
+          rules:
+            - id: enable-cache
+              title: Enable cache
+              scope: src/**
+              priority: 20
+              body: Enable the shared cache.
+            - id: keep-cache-disabled
+              title: Keep cache disabled
+              scope: src/api/**
+              priority: 20
+              body: Do not enable the shared cache.
+          YAML
+          expect_exit 0 lint
+          grep -F 'warn [scope_conflict] Rules enable-cache and keep-cache-disabled give opposing instructions.' "$report"
+          expect_exit 1 lint --fail-on conflict
+          grep -F 'warn [scope_conflict]' "$report"
+          cat > disjoint.yaml <<'YAML'
+          version: 1
+          project: {name: semantic-smoke}
+          targets: [agents]
+          rules:
+            - id: enable-cache
+              title: Enable cache
+              scope: src/**
+              priority: 20
+              body: Enable the shared cache.
+            - id: keep-cache-disabled
+              title: Keep cache disabled
+              scope: tests/**
+              priority: 20
+              body: Do not enable the shared cache.
+          YAML
+          expect_exit 0 lint --source disjoint.yaml
+          if grep -Fq '[scope_conflict]' "$report"; then exit 1; fi
       - name: Compare Git rule history with the installed wheel
         run: |
           cli="$GITHUB_WORKSPACE/.smoke/bin/rulecanon"

@@ -19,10 +19,10 @@
 
 ## 安装
 
-需要 Python 3.11 或更新版本。使用 pipx 从 [GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.4.1) 安装 `v0.4.1`：
+需要 Python 3.11 或更新版本。使用 pipx 从 [GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.5.0) 安装 `v0.5.0`：
 
 ```console
-pipx install https://github.com/emmy470/rulecanon/releases/download/v0.4.1/rulecanon-0.4.1-py3-none-any.whl
+pipx install https://github.com/emmy470/rulecanon/releases/download/v0.5.0/rulecanon-0.5.0-py3-none-any.whl
 rulecanon --version
 ```
 
@@ -168,7 +168,9 @@ lint:
   token_limit: 4000
 ```
 
-冲突检测匹配明确的中英文互斥表达。自 `v0.2.1` 起，检查会在同一条规则内和共同适用目标的规则之间比较相同的指令对象。不同的非全局 glob 不做重叠推断。
+自 `v0.5.0` 起，冲突检测会在同一条规则内和共同适用目标的规则之间比较归一化后的指令，支持常见中英文情态词、否定、被动表达、动词词形、冠词和少量固定同义表达，例如 `Use X` 与 `Avoid using X`、`Enable X` 与 `Do not enable X`、`必须采用 X` 与 `不得使用 X`。检测全程在本地确定性运行，不调用模型；只比较完整的动作短语，不做开放式语义推理。
+
+作用域通过 glob 交集判断是否重叠。例如 `src/**` 与 `src/api/**`、`src/**/*.py` 与 `**/*.py` 会共同检查，`src/**` 与 `tests/**` 保持隔离。重叠的非全局作用域在相同 `priority` 下的互斥指令报告为 `scope_conflict`，其余互斥指令报告为 `conflict`；重复规则检测使用相同的作用域交集判断。
 
 ## CI 集成
 
@@ -188,7 +190,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: emmy470/rulecanon@v0.4.1
+      - uses: emmy470/rulecanon@v0.5.0
         with:
           source: agents.yaml
           # out-dir: .                  # 默认使用源文件所在目录
@@ -217,7 +219,7 @@ uv run rulecanon check --source examples/findings/agents.yaml --format markdown
 
 ## 路线图
 
-当前版本支持十二种目标、静态 lint、只读 CI 检查，以及已有 `AGENTS.md`、`CLAUDE.md` 和原生项目规则文件的迁移。更多导入目标根据使用反馈安排，语义级冲突检测留待后续版本。
+当前版本支持十二种目标、确定性语义归一化冲突检测、glob 作用域重叠推断、静态 lint、只读 CI 检查，以及已有 `AGENTS.md`、`CLAUDE.md` 和原生项目规则文件的迁移。检测全程本地运行且不调用模型；更多导入目标根据使用反馈安排。
 
 ## License / Contributing
 

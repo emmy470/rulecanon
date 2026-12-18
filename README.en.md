@@ -19,10 +19,10 @@
 
 ## Installation
 
-Python 3.11 or newer is required. Install `v0.4.1` from the [GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.4.1) with pipx:
+Python 3.11 or newer is required. Install `v0.5.0` from the [GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.5.0) with pipx:
 
 ```console
-pipx install https://github.com/emmy470/rulecanon/releases/download/v0.4.1/rulecanon-0.4.1-py3-none-any.whl
+pipx install https://github.com/emmy470/rulecanon/releases/download/v0.5.0/rulecanon-0.5.0-py3-none-any.whl
 rulecanon --version
 ```
 
@@ -168,7 +168,9 @@ lint:
   token_limit: 4000
 ```
 
-Conflict detection matches explicit contradictory expressions in Chinese and English. Since `v0.2.1`, validation compares the same instruction object within one rule and among rules that apply to common targets. Different non-global globs are not inferred to overlap.
+Since `v0.5.0`, conflict detection compares normalized directives within one rule and across rules that apply to common targets. It recognizes common Chinese and English modal forms, negation, passive forms, verb inflections, articles, and a small fixed set of synonyms, such as `Use X` vs. `Avoid using X`, `Enable X` vs. `Do not enable X`, and `必须采用 X` vs. `不得使用 X`. Detection runs locally and deterministically without model calls. It compares complete action phrases and does not perform open-ended semantic inference.
+
+Scopes are checked by glob intersection. For example, `src/**` overlaps `src/api/**`, and `src/**/*.py` overlaps `**/*.py`, while `src/**` and `tests/**` remain isolated. Overlapping non-global scopes with equal `priority` report `scope_conflict`; other contradictions report `conflict`. Duplicate detection uses the same scope-overlap logic.
 
 ## CI integration
 
@@ -188,7 +190,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: emmy470/rulecanon@v0.4.1
+      - uses: emmy470/rulecanon@v0.5.0
         with:
           source: agents.yaml
           # out-dir: .                  # defaults to the source file's directory
@@ -217,7 +219,7 @@ Copying rules by hand depends on conventions. rulecanon replaces manual synchron
 
 ## Roadmap
 
-The current version supports twelve targets, static lint, read-only CI checks, and migration from existing `AGENTS.md`, `CLAUDE.md`, and native project rule files. Additional import targets will follow user feedback. Semantic conflict detection is reserved for a future version.
+The current version supports twelve targets, deterministic semantic normalization for conflict detection, glob scope-overlap inference, static lint, read-only CI checks, and migration from existing `AGENTS.md`, `CLAUDE.md`, and native project rule files. Detection runs locally without model calls. Additional import targets will follow user feedback.
 
 ## License / Contributing
 

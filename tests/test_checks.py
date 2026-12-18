@@ -166,6 +166,66 @@ def test_disjoint_targets_and_scopes_do_not_conflict(source_file: Path) -> None:
     assert result.exit_code == 0 and "No findings" in result.output
 
 
+def test_overlapping_non_global_scopes_report_scope_conflict(
+    source_file: Path,
+) -> None:
+    change_body(
+        source_file,
+        "Use the shared cache.",
+        "Avoid using the shared cache.",
+    )
+    text = source_file.read_text(encoding="utf-8")
+    text = text.replace("    priority: 10", "    scope: src/**\n    priority: 20")
+    text = text.replace(
+        "    priority: 20\n    body: Avoid using the shared cache.",
+        "    scope: src/api/**\n    priority: 20\n"
+        "    body: Avoid using the shared cache.",
+    )
+    source_file.write_text(text, encoding="utf-8")
+
+    report = cli(source_file, "lint")
+    assert report.exit_code == 0, report.output
+    assert "warn [scope_conflict]" in report.output
+    assert cli(source_file, "lint", "--fail-on", "conflict").exit_code == 1
+    as_conflict = cli(source_file, "lint", "--rules", "conflict")
+    assert as_conflict.exit_code == 0 and "warn [conflict]" in as_conflict.output
+
+
+def test_disjoint_nonglobal_scopes_remain_isolated(source_file: Path) -> None:
+    change_body(source_file, "Run unit tests.", "Do not run unit tests.")
+    text = source_file.read_text(encoding="utf-8")
+    text = text.replace("    priority: 10", "    scope: src/web/**\n    priority: 10")
+    text = text.replace(
+        "    priority: 20\n    body: Do not run unit tests.",
+        "    scope: src/api/**\n    priority: 20\n    body: Do not run unit tests.",
+    )
+    source_file.write_text(text, encoding="utf-8")
+
+    report = cli(source_file, "lint")
+    assert report.exit_code == 0 and "No findings" in report.output
+
+
+def test_duplicate_check_uses_scope_overlap(source_file: Path) -> None:
+    change_body(
+        source_file,
+        "Use the shared cache.",
+        "Use the shared cache.",
+    )
+    text = source_file.read_text(encoding="utf-8")
+    text = text.replace("    priority: 10", "    scope: src/**\n    priority: 10", 1)
+    text = text.replace("    priority: 20", "    scope: src/api/**\n    priority: 20")
+    source_file.write_text(text, encoding="utf-8")
+
+    overlapping = cli(source_file, "lint", "--rules", "duplicate")
+    assert overlapping.exit_code == 0, overlapping.output
+    assert "warn [duplicate]" in overlapping.output
+
+    disjoint = text.replace("scope: src/api/**", "scope: tests/**")
+    source_file.write_text(disjoint, encoding="utf-8")
+    isolated = cli(source_file, "lint", "--rules", "duplicate")
+    assert isolated.exit_code == 0 and "No findings" in isolated.output
+
+
 @pytest.mark.parametrize(
     ("positive", "negative"),
     [
@@ -179,6 +239,63 @@ def test_disjoint_targets_and_scopes_do_not_conflict(source_file: Path) -> None:
         ("test-first:changes", "test-after:changes"),
         ("启用离线模式。", "禁用离线模式。"),
         ("必须保存测试报告。", "不得保存测试报告。"),
+        (
+            "Use four-space indentation.",
+            "Avoid using four-space indentation.",
+        ),
+        ("Run unit tests.", "Do not run unit tests."),
+        (
+            "Must use the shared cache.",
+            "Forbid using the shared cache.",
+        ),
+        ("Unit tests are required.", "Unit tests are not allowed."),
+        ("Enable automatic formatting.", "Turn off automatic formatting."),
+        ("Formatting is enabled.", "Formatting is disabled."),
+        ("Commit generated docs.", "No commit:generated docs."),
+        ("使用 tabs。", "不要使用 tabs。"),
+        ("必须采用四空格缩进。", "严禁使用四空格缩进。"),
+        ("需要运行测试。", "不需要运行测试。"),
+        ("启用离线模式。", "关闭离线模式。"),
+        ("允许使用本地缓存。", "禁止使用本地缓存。"),
+        (
+            "Enable automatic formatting.",
+            "Do not enable automatic formatting.",
+        ),
+        ("Allow offline fixtures.", "Never allow offline fixtures."),
+        ("Must disable network caching.", "Enable network caching."),
+        ("Do not disable offline mode.", "Disable offline mode."),
+        ("Allow enabling offline mode.", "Disable offline mode."),
+        ("Forbid disabling offline mode.", "Disable offline mode."),
+        (
+            "Must use the shared cache.",
+            "Do not allow using the shared cache.",
+        ),
+        ("启用离线模式。", "不要启用离线模式。"),
+        ("必须关闭离线模式。", "启用离线模式。"),
+        ("不要关闭离线模式。", "关闭离线模式。"),
+        ("允许启用离线模式。", "关闭离线模式。"),
+        ("禁止启用离线模式。", "启用离线模式。"),
+        ("禁止关闭离线模式。", "关闭离线模式。"),
+        ("Must turn off telemetry.", "Enable telemetry."),
+        ("Never forbid offline fixtures.", "Forbid offline fixtures."),
+        ("Allow disabling offline mode.", "Enable offline mode."),
+        ("Use tabs.", "You shall not use tabs."),
+        ("Use tabs.", "You will not use tabs."),
+        ("Use tabs.", "You must never use tabs."),
+        ("Enable offline mode.", "Enable offline mode is forbidden."),
+        ("Disable offline mode.", "Disable offline mode is forbidden."),
+        ("Allow offline fixtures.", "Allow offline fixtures is prohibited."),
+        ("Offline mode must be enabled.", "Offline mode is disabled."),
+        ("Offline mode must be disabled.", "Offline mode is enabled."),
+        ("Offline mode must not be enabled.", "Offline mode is enabled."),
+        ("Offline mode must not be disabled.", "Offline mode is disabled."),
+        ("Offline mode is required to be enabled.", "Offline mode is disabled."),
+        (
+            "Offline mode is allowed to be enabled.",
+            "Offline mode is forbidden to be enabled.",
+        ),
+        ("Offline mode must be activated.", "Offline mode is deactivated."),
+        ("Enable offline mode.", "Offline mode must be turned off."),
     ],
 )
 def test_directive_positive_pairs(positive: str, negative: str) -> None:
@@ -199,11 +316,32 @@ def test_directive_positive_pairs(positive: str, negative: str) -> None:
         ("test-first:bug fixes", "test-after:docs changes"),
         ("启用离线模式。", "禁用在线模式。"),
         ("始终保存测试结果。", "不得删除测试结果。"),
+        ("Run unit tests.", "Do not run external tests."),
+        ("Must use the shared cache.", "Forbid using the network cache."),
+        ("Commit generated docs.", "No commit:handwritten notes."),
+        ("启用离线模式。", "关闭在线模式。"),
+        ("必须采用四空格缩进。", "禁止使用制表符缩进。"),
+        ("使用 tabs。", "不要使用空格。"),
+        ("Enable local caching.", "Do not disable local caching."),
+        ("Allow enabling offline mode.", "Disable online mode."),
+        ("Do not allow network caching.", "Enable local caching."),
+        ("禁止启用离线模式。", "启用在线模式。"),
+        ("Enable offline mode.", "Enable offline mode is required."),
+        ("Enable offline mode.", "Offline mode is allowed to be enabled."),
+        ("Offline mode is optional to be enabled.", "Offline mode is disabled."),
+        ("Offline mode may be enabled.", "Offline mode must be enabled."),
+        ("Use tabs.", "Using tabs is allowed."),
+        ("Use tabs.", "Using tabs is required."),
     ],
 )
 def test_directive_negative_pairs(first: str, second: str) -> None:
     a, b = claims(first), claims(second)
     assert not any(a[key] != b[key] for key in a.keys() & b.keys())
+
+
+def test_opposing_claims_inside_one_rule_are_collected() -> None:
+    result = claims("Use tabs.\nDo not use tabs.")
+    assert result[("obligation", "use tabs")] == {True, False}
 
 
 @pytest.mark.parametrize(
