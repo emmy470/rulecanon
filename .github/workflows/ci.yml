@@ -133,6 +133,91 @@ jobs:
           "$cli" generate --source imported.yaml --out-dir round-trip
           "$cli" check --source imported.yaml --out-dir round-trip
           sha256sum --check originals.sha
+      - name: Verify all-target migration with the installed wheel
+        run: |
+          cli="$GITHUB_WORKSPACE/.smoke/bin/rulecanon"
+          workdir="$(mktemp -d "$RUNNER_TEMP/rulecanon-migrate.XXXXXX")"
+          cd "$workdir"
+          cat > agents.yaml <<'YAML'
+          version: 1
+          project: {name: all-targets}
+          targets:
+            - agents
+            - claude
+            - cursor
+            - copilot
+            - cline
+            - roo
+            - continue
+            - amazonq
+            - gemini
+            - windsurf
+            - aider
+            - agents-yaml
+          rules:
+            - id: alpha
+              title: Alpha
+              scope: src/**
+              body: Keep alpha.
+            - id: beta
+              title: Beta
+              body: Keep beta.
+          overrides:
+            cursor:
+              alpha:
+                description: Custom alpha
+                alwaysApply: true
+              beta:
+                alwaysApply: false
+          YAML
+          "$cli" generate
+          "$cli" generate --check
+          "$cli" check
+          sha256sum AGENTS.md CLAUDE.md GEMINI.md .github/copilot-instructions.md \
+            .clinerules/rulecanon.md .roo/rules/rulecanon.md \
+            .continue/rules/rulecanon.md .amazonq/rules/rulecanon.md \
+            .windsurf/rules/rulecanon.md .aider.conf.yml \
+            RULECANON.CONVENTIONS.md AGENTS.generated.yaml \
+            .cursor/rules/rulecanon-project.mdc \
+            .cursor/rules/rulecanon-rule-alpha.mdc \
+            .cursor/rules/rulecanon-rule-beta.mdc > originals.sha
+
+          "$cli" import AGENTS.md CLAUDE.md \
+            .github/copilot-instructions.md .clinerules/rulecanon.md \
+            .roo/rules/rulecanon.md .continue/rules/rulecanon.md \
+            .amazonq/rules/rulecanon.md GEMINI.md \
+            .windsurf/rules/rulecanon.md .aider.conf.yml \
+            .cursor/rules/rulecanon-project.mdc \
+            .cursor/rules/rulecanon-rule-alpha.mdc \
+            .cursor/rules/rulecanon-rule-beta.mdc \
+            --source imported.yaml --write
+          for target in agents claude copilot cline roo continue amazonq gemini windsurf aider cursor; do
+            grep -Fq -- "- $target" imported.yaml
+          done
+          grep -Fq 'description: Custom alpha' imported.yaml
+          grep -Fq 'alwaysApply: true' imported.yaml
+          grep -Fq 'alwaysApply: false' imported.yaml
+          "$cli" generate --source imported.yaml --out-dir round-trip
+          "$cli" check --source imported.yaml --out-dir round-trip
+          grep -Fq 'globs: src/**' round-trip/.cursor/rules/rulecanon-rule-alpha.mdc
+          grep -Fq 'Keep alpha.' round-trip/.cursor/rules/rulecanon-rule-alpha.mdc
+          grep -Fq 'Keep beta.' round-trip/.cursor/rules/rulecanon-rule-beta.mdc
+
+          "$cli" import AGENTS.generated.yaml --source structured.yaml --write
+          "$cli" generate --source structured.yaml --out-dir structured-out
+          "$cli" check --source structured.yaml --out-dir structured-out
+          cmp AGENTS.generated.yaml structured-out/AGENTS.generated.yaml
+
+          mkdir escape
+          cd escape
+          printf 'read: ../AGENTS.md\n' > .aider.conf.yml
+          status=0
+          "$cli" import .aider.conf.yml --source bad.yaml --write 2> error.txt || status=$?
+          test "$status" -eq 2
+          grep -Fq 'read path must stay inside the project directory' error.txt
+          test ! -e bad.yaml
+          cd ..
+          sha256sum --check originals.sha
       - name: Verify drift and lint regressions with the installed wheel
         run: |
           cli="$GITHUB_WORKSPACE/.smoke/bin/rulecanon"

@@ -19,10 +19,10 @@
 
 ## Installation
 
-Python 3.11 or newer is required. Install `v0.5.0` from the [GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.5.0) with pipx:
+Python 3.11 or newer is required. Install `v0.6.0` from the [GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.6.0) with pipx:
 
 ```console
-pipx install https://github.com/emmy470/rulecanon/releases/download/v0.5.0/rulecanon-0.5.0-py3-none-any.whl
+pipx install https://github.com/emmy470/rulecanon/releases/download/v0.6.0/rulecanon-0.6.0-py3-none-any.whl
 rulecanon --version
 ```
 
@@ -97,6 +97,22 @@ rulecanon import .clinerules/rulecanon.md .roo/rules/rulecanon.md \
 
 Zed, Junie, Goose, and OpenHands currently prefer `AGENTS.md`, so use the `agents` target for them without generating duplicate copies.
 
+### All targets (available since `v0.6.0`)
+
+`rulecanon import` can now import rules back from all twelve generated targets. Default discovery still reads only `AGENTS.md` and `CLAUDE.md` in the current directory; pass other targets explicitly:
+
+```console
+rulecanon import GEMINI.md .windsurfrules .aider.conf.yml \
+  .cursor/rules/rulecanon-project.mdc .cursor/rules/rulecanon-rule-checks.mdc
+rulecanon import AGENTS.generated.yaml --source restored.yaml
+```
+
+- Gemini reads `GEMINI.md`. Windsurf reads `.windsurf/rules/rulecanon.md` and the legacy `.windsurfrules`.
+- Aider reads the local Markdown files referenced by the `read` field in `.aider.conf.yml` (a string or a list), or you can import `CONVENTIONS.md` or `RULECANON.CONVENTIONS.md` directly. Absolute paths, `..` escapes, globs, and non-Markdown files are rejected.
+- Cursor can import multiple `.cursor/rules/*.mdc` files in one command, preserving rule IDs, order, `description`, `globs`, and `alwaysApply` overrides. The generated `rulecanon-project.mdc` file is ignored automatically. The generator uses `rulecanon-rule-*.mdc` filenames; existing hand-written Cursor files remain in place after migration and should be reviewed manually for cleanup.
+- `AGENTS.generated.yaml` is a complete structured snapshot and must be imported alone. Importing it restores rules, targets, lint settings, defaults, and overrides.
+- Import still only reads rule text. It does not execute commands, expand `@` references, or overwrite an existing rule source. Review generated output in a separate directory before managing existing files.
+
 ## What problem does it solve?
 
 Different tools read different rule files. When a team updates one configuration, other copies can become stale or even require conflicting behavior. rulecanon keeps editable rules in one place so generation and validation use the same input.
@@ -107,7 +123,7 @@ Different tools read different rule files. When a team updates one configuration
 |---|---|
 | `rulecanon --help` / `--version` | Show help / the installed version |
 | `rulecanon init` / `list` | Create a rule source / list target status |
-| `rulecanon import` / `import --write` | Preview a YAML rule source from existing Markdown / create a new rule source only |
+| `rulecanon import` / `import --write` | Preview a YAML rule source from existing rule files / create a new rule source only |
 | `rulecanon generate` | Render and update files for configured targets |
 | `rulecanon diff` / `generate --dry-run` | Preview generated file differences without writing files |
 | `rulecanon history --base <Git ref>` | Compare the rule source in Git history with the working tree without writing files |
@@ -190,7 +206,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: emmy470/rulecanon@v0.5.0
+      - uses: emmy470/rulecanon@v0.6.0
         with:
           source: agents.yaml
           # out-dir: .                  # defaults to the source file's directory
@@ -219,7 +235,7 @@ Copying rules by hand depends on conventions. rulecanon replaces manual synchron
 
 ## Roadmap
 
-The current version supports twelve targets, deterministic semantic normalization for conflict detection, glob scope-overlap inference, static lint, read-only CI checks, and migration from existing `AGENTS.md`, `CLAUDE.md`, and native project rule files. Detection runs locally without model calls. Additional import targets will follow user feedback.
+Since `v0.6.0`, all twelve generated targets support reverse import and migration, including multi-file Cursor rules, Aider configuration references, legacy Windsurf rules, and structured `AGENTS.generated.yaml` snapshots. The current version also supports deterministic semantic normalization for conflict detection, glob scope-overlap inference, static lint, and read-only CI checks. Detection runs locally without model calls. Future work will follow user feedback.
 
 ## License / Contributing
 

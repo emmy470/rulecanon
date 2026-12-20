@@ -19,10 +19,10 @@
 
 ## 安装
 
-需要 Python 3.11 或更新版本。使用 pipx 从 [GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.5.0) 安装 `v0.5.0`：
+需要 Python 3.11 或更新版本。使用 pipx 从 [GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.6.0) 安装 `v0.6.0`：
 
 ```console
-pipx install https://github.com/emmy470/rulecanon/releases/download/v0.5.0/rulecanon-0.5.0-py3-none-any.whl
+pipx install https://github.com/emmy470/rulecanon/releases/download/v0.6.0/rulecanon-0.6.0-py3-none-any.whl
 rulecanon --version
 ```
 
@@ -97,6 +97,22 @@ rulecanon import .clinerules/rulecanon.md .roo/rules/rulecanon.md \
 
 Zed、Junie、Goose 和 OpenHands 当前优先读取 `AGENTS.md`，继续使用 `agents` 目标即可，不需要再生成同类副本。
 
+### 全部目标（`v0.6.0` 起）
+
+`rulecanon import` 现在可以反向导入全部十二种生成目标。默认仍只发现当前目录的 `AGENTS.md` 和 `CLAUDE.md`，其他目标须显式传入路径：
+
+```console
+rulecanon import GEMINI.md .windsurfrules .aider.conf.yml \
+  .cursor/rules/rulecanon-project.mdc .cursor/rules/rulecanon-rule-checks.mdc
+rulecanon import AGENTS.generated.yaml --source restored.yaml
+```
+
+- Gemini 读取 `GEMINI.md`；Windsurf 读取 `.windsurf/rules/rulecanon.md` 和旧版 `.windsurfrules`。
+- Aider 读取 `.aider.conf.yml` 中 `read` 字段引用的本地 Markdown（字符串或列表均可），也可直接导入 `CONVENTIONS.md` 或 `RULECANON.CONVENTIONS.md`。绝对路径、`..` 逃逸、通配符和非 Markdown 文件会被拒绝。
+- Cursor 可一次导入多个 `.cursor/rules/*.mdc` 文件，保留规则 ID、顺序、`description`、`globs` 和 `alwaysApply` 覆盖项；rulecanon 生成的 `rulecanon-project.mdc` 会被自动忽略。生成器使用 `rulecanon-rule-*.mdc` 文件名，旧的手写 Cursor 文件在迁移后仍会保留，需人工审阅是否清理。
+- `AGENTS.generated.yaml` 是完整结构化快照，必须单独导入；导入后可恢复规则、目标、lint、默认值和覆盖配置。
+- 导入仍只读取规则文本，不执行其中的命令、不展开 `@` 引用，也不会覆盖已有规则源；生成前建议先输出到独立目录审阅。
+
 ## 它解决什么问题
 
 多个工具各读各的规则文件。团队更新一份配置时，其他副本可能已经过期，甚至要求相反的行为。rulecanon 的目标是把可编辑规则集中在一处，让生成和检查使用同一份输入。
@@ -107,7 +123,7 @@ Zed、Junie、Goose 和 OpenHands 当前优先读取 `AGENTS.md`，继续使用 
 |---|---|
 | `rulecanon --help` / `--version` | 显示帮助 / 安装版本 |
 | `rulecanon init` / `list` | 初始化规则源 / 列出目标状态 |
-| `rulecanon import` / `import --write` | 预览已有 Markdown 的 YAML 规则源 / 仅新建规则源 |
+| `rulecanon import` / `import --write` | 预览已有规则文件的 YAML 规则源 / 仅新建规则源 |
 | `rulecanon generate` | 渲染并更新配置的目标文件 |
 | `rulecanon diff` / `generate --dry-run` | 预览生成文件差异，不写文件 |
 | `rulecanon history --base <Git ref>` | 对比 Git 历史与工作树中的规则源，不写文件 |
@@ -190,7 +206,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: emmy470/rulecanon@v0.5.0
+      - uses: emmy470/rulecanon@v0.6.0
         with:
           source: agents.yaml
           # out-dir: .                  # 默认使用源文件所在目录
@@ -219,7 +235,7 @@ uv run rulecanon check --source examples/findings/agents.yaml --format markdown
 
 ## 路线图
 
-当前版本支持十二种目标、确定性语义归一化冲突检测、glob 作用域重叠推断、静态 lint、只读 CI 检查，以及已有 `AGENTS.md`、`CLAUDE.md` 和原生项目规则文件的迁移。检测全程本地运行且不调用模型；更多导入目标根据使用反馈安排。
+自 `v0.6.0` 起，十二种生成目标均支持反向导入与迁移，包括 Cursor 多文件、Aider 配置引用、Windsurf 旧版规则和结构化 `AGENTS.generated.yaml` 快照。当前版本同时支持确定性语义归一化冲突检测、glob 作用域重叠推断、静态 lint 与只读 CI 检查。检测全程本地运行且不调用模型；后续方向根据使用反馈安排。
 
 ## License / Contributing
 

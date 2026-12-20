@@ -2,6 +2,27 @@
 
 本文记录 rulecanon 面向使用者的版本变更。
 
+## [0.6.0] - 2026-12-20
+
+### 新增
+
+- `rulecanon import` 支持全部十二种生成目标的反向导入：新增 Gemini（`GEMINI.md`）、Windsurf（`.windsurf/rules/rulecanon.md` 与旧版 `.windsurfrules`）、Aider（`.aider.conf.yml`、`CONVENTIONS.md`、`RULECANON.CONVENTIONS.md`）、Cursor（`.cursor/rules/*.mdc` 多文件）与结构化快照 `AGENTS.generated.yaml` 的导入。
+- Cursor 导入保留规则 ID、顺序、`description`、`globs` 和 `alwaysApply` 覆盖项，自动忽略 rulecanon 生成的 `rulecanon-project.mdc`；同一目标可一次导入多个 Cursor 规则文件。
+- Aider 配置导入读取 `.aider.conf.yml` 的 `read` 字段，支持字符串或列表，只允许项目目录内的本地 Markdown 文件，拒绝绝对路径、`..` 逃逸、通配符和非 Markdown 文件。
+- `AGENTS.generated.yaml` 可单独导入并完整恢复规则、目标、lint、默认值和覆盖配置，保持 `version: 1` schema 不变。
+- 公开测试扩充至 322 项，新增全目标生成与导入回环、Cursor 覆盖项、Aider 路径安全及结构化快照回归；CI 安装版构建新增全目标迁移冒烟。
+
+### 修复
+
+- Cursor 目标在规则带非全局作用域且 `alwaysApply: true` 时保留 `globs` 元数据，避免再次导入时丢失作用域。
+- `rulecanon import` 的帮助文本改为支持原生规则文件，不再限定为 Markdown。
+
+### 兼容性
+
+- 默认 `import` 仍只发现当前目录的 `AGENTS.md` 和 `CLAUDE.md`；其他目标须显式传入路径。
+- `--write` 仍只新建规则源且不覆盖已有文件，输入文件保持只读。
+- 配置 schema 保持 `version: 1`，无需迁移；生成产物与既有命令兼容。
+
 ## [0.5.0] - 2026-12-18
 
 ### 新增

@@ -153,7 +153,7 @@ def init(
 def import_rules(
     paths: Annotated[
         list[Path] | None,
-        typer.Argument(help="An existing Markdown rule file for a supported target."),
+        typer.Argument(help="An existing rule file for a supported target."),
     ] = None,
     source: Annotated[
         Path | None,
@@ -163,10 +163,10 @@ def import_rules(
         bool, typer.Option("--write", help="Create the rule source; never overwrite.")
     ] = False,
 ) -> None:
-    """Preview YAML from existing Markdown rules.
+    """Preview YAML from existing agent rules.
 
     Without paths, import AGENTS.md and CLAUDE.md from the current directory.
-    Pass a native tool rule file to import that target explicitly.
+    Pass native rule files to import those targets explicitly.
     """
     try:
         default_path, content = import_markdown(paths or ())

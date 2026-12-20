@@ -45,7 +45,7 @@ class CursorAdapter:
                     always_apply = override.always_apply
                 description = override.description or description
             attributes: dict[str, object] = {"description": description}
-            if not always_apply and rule.scope != "**/*":
+            if rule.scope != "**/*":
                 attributes["globs"] = rule.scope
             attributes["alwaysApply"] = always_apply
             body = selected_body(config, self.name, rule).strip("\r\n")
