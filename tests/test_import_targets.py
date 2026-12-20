@@ -1,5 +1,4 @@
 import codecs
-import os
 from pathlib import Path
 
 import pytest
@@ -658,13 +657,13 @@ def test_cursor_rules_directory_cannot_redirect_to_another_project(
 
 
 def test_cursor_duplicate_rule_ids_are_rejected(tmp_path: Path) -> None:
-    if os.name == "nt":
-        pytest.skip("case-insensitive file system cannot hold both fixture names")
     project = tmp_path / "cursor-duplicate"
     rules = project / ".cursor/rules"
     first = _write(rules / "rulecanon-rule-dup.mdc", "## One\n\n- Keep one.\n")
-    second = _write(rules / "rulecanon-rule-DUP.mdc", "## Two\n\n- Keep two.\n")
-    assert not first.samefile(second)
+    probe = rules / "rulecanon-rule-DUP.mdc"
+    if probe.exists():
+        pytest.skip("case-insensitive file system cannot hold both fixture names")
+    second = _write(probe, "## Two\n\n- Keep two.\n")
     result = _import(project / "agents.yaml", first, second)
     assert result.exit_code == 2
     assert "duplicate Cursor rule id" in result.stderr
