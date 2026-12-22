@@ -1,0 +1,86 @@
+name: Publish GUI executables
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Stable release tag (for example, v0.7.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gui-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: gui (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: '3.11'
+      - run: uv sync --locked --extra dev
+      - name: Install Linux display wrapper
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xvfb
+      - name: Build, package, and smoke-test GUI executable
+        run: uv run --no-sync python scripts/build-gui.py --out-dir "${{ runner.temp }}/gui-dist"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gui-release-${{ matrix.os }}
+          path: ${{ runner.temp }}/gui-dist/*
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download all GUI archives
+        uses: actions/download-artifact@v4
+        with:
+          pattern: gui-release-*
+          path: gui-assets
+          merge-multiple: true
+      - name: Verify archives and checksum manifest
+        shell: bash
+        env:
+          RULECANON_TAG: ${{ inputs.tag }}
+        run: |
+          if [[ ! "$RULECANON_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo 'Select a stable release tag (for example, v0.7.0).' >&2
+            exit 1
+          fi
+          cd gui-assets
+          files=(rulecanon-gui-windows-*.zip rulecanon-gui-linux-*.zip rulecanon-gui-macos-*.tar.gz)
+          for pattern in "${files[@]}"; do
+            if [[ ! -e "$pattern" ]]; then
+              echo "Missing GUI archive pattern: $pattern" >&2
+              exit 1
+            fi
+          done
+          sha256sum rulecanon-gui-windows-*.zip rulecanon-gui-linux-*.zip rulecanon-gui-macos-*.tar.gz > GUI-SHA256SUMS
+          cat GUI-SHA256SUMS
+      - name: Upload GUI assets to the draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RULECANON_TAG: ${{ inputs.tag }}
+        run: |
+          gh release upload "$RULECANON_TAG" gui-assets/* --repo "$GITHUB_REPOSITORY" --clobber
+          gh release view "$RULECANON_TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq '.assets[].name' | sort

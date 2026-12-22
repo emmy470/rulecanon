@@ -25,8 +25,8 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: uv sync --locked --extra dev
-      - run: uv run --no-sync ruff check src tests
-      - run: uv run --no-sync ruff format --check src tests
+      - run: uv run --no-sync ruff check src tests scripts
+      - run: uv run --no-sync ruff format --check src tests scripts
       - run: uv run --no-sync mypy src
       - run: uv run --no-sync pytest
 
@@ -40,16 +40,17 @@ jobs:
         with:
           python-version: '3.11'
       - run: uv sync --locked --extra dev
-      - run: uv run --no-sync ruff check src
-      - run: uv run --no-sync ruff format --check src
+      - run: uv run --no-sync ruff check src tests scripts
+      - run: uv run --no-sync ruff format --check src tests scripts
       - run: uv run --no-sync mypy src
       - run: uv build
-      - name: Install wheel and check both entry points
+      - name: Install wheel and check all entry points
         run: |
           uv venv --python 3.11 .smoke
           uv pip install --python .smoke/bin/python dist/*.whl
           .smoke/bin/rulecanon --help
           .smoke/bin/python -m rulecanon --help
+          .smoke/bin/rulecanon-gui --help
           .smoke/bin/rulecanon generate --source examples/minimal/agents.yaml --out-dir "$RUNNER_TEMP/rulecanon-demo"
           .smoke/bin/rulecanon generate --source examples/minimal/agents.yaml --out-dir "$RUNNER_TEMP/rulecanon-demo" --check
           .smoke/bin/rulecanon check --source examples/minimal/agents.yaml --out-dir "$RUNNER_TEMP/rulecanon-demo"
@@ -384,3 +385,30 @@ jobs:
         with:
           source: examples/minimal/agents.yaml
           out-dir: .tmp/ci-smoke
+
+  gui:
+    name: gui (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: '3.11'
+      - run: uv sync --locked --extra dev
+      - name: Install Linux display wrapper
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xvfb
+      - name: Build and smoke-test GUI executable
+        run: uv run --no-sync python scripts/build-gui.py --out-dir "${{ runner.temp }}/gui-dist"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gui-ci-${{ matrix.os }}
+          path: ${{ runner.temp }}/gui-dist/*
+          if-no-files-found: error
+          retention-days: 1

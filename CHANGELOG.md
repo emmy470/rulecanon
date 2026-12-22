@@ -2,6 +2,27 @@
 
 本文记录 rulecanon 面向使用者的版本变更。
 
+## [0.7.0] - 2026-12-22
+
+### 新增
+
+- 增加 Tkinter 桌面界面 `rulecanon-gui`：可打开项目目录、选择规则源与输出目录、只读检查漂移和 lint、生成目标文件、导入已有规则、新建规则源并保存完整诊断报告，提供差异预览、规则源与诊断报告三个标签页以及 `Ctrl+O`、`F5`、`Ctrl+G`、`Ctrl+S` 快捷键。
+- 在 GitHub Actions 的 Windows、Linux、macOS 原生运行器上使用 PyInstaller 构建桌面可执行程序，发布 `rulecanon-gui-windows-x64.zip`、`rulecanon-gui-linux-x64.zip`、`rulecanon-gui-macos-x64.tar.gz`（或对应 arm64 归档）及独立的 `GUI-SHA256SUMS` 校验清单。
+- 增加应用图标资源：Windows `assets/icon.ico`、macOS `assets/icon.icns` 与包内 `logo.png`，GUI 窗口和打包后的可执行文件共用同一图标来源。
+- 为 GUI 增加无交互 `--smoke` 自检参数，构建流程在打包前和解压归档后各执行一次冒烟，确认运行时版本、资源与规则加载正常。
+
+### 修复
+
+- GUI 工作区状态在加载时固定保存规则源文本与阻断状态，渲染阶段不再重新读取磁盘，避免文件被删除或外部修改后刷新窗口崩溃。
+- 规则源路径无法解析、目录权限异常或报告保存失败时，GUI 统一在诊断报告标签页显示错误，不中断窗口事件循环。
+- PyInstaller 打包显式排除 `mypy`、`setuptools` 等开发依赖，打包后检查确认未泄漏；Linux ZIP 保留可执行权限，macOS 归档保留 `.app` 结构，Linux/macOS/Windows 均在解压归档后验证可执行文件。
+
+### 变更
+
+- 保留 Python 包安装方式：`pipx install rulecanon` 或 wheel 安装后同时获得 `rulecanon` 与 `rulecanon-gui` 两个命令入口。
+- GitHub About 更新为中英文两段说明，补充三端桌面 GUI 可执行程序信息。
+- 配置 schema 保持 `version: 1`，命令行参数、生成产物与检查规则兼容 `v0.6.0`。
+
 ## [0.6.0] - 2026-12-20
 
 ### 新增

@@ -19,10 +19,10 @@
 
 ## Installation
 
-Python 3.11 or newer is required. Install `v0.6.0` from the [GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.6.0) with pipx:
+Python 3.11 or newer is required. Install `v0.7.0` from the [GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.7.0) with pipx:
 
 ```console
-pipx install https://github.com/emmy470/rulecanon/releases/download/v0.6.0/rulecanon-0.6.0-py3-none-any.whl
+pipx install https://github.com/emmy470/rulecanon/releases/download/v0.7.0/rulecanon-0.7.0-py3-none-any.whl
 rulecanon --version
 ```
 
@@ -33,6 +33,26 @@ To work on rulecanon from source, synchronize the development environment from t
 ```console
 uv sync --locked --python 3.11 --extra dev
 ```
+
+## Desktop GUI distributions
+
+Since `v0.7.0`, rulecanon includes a Tkinter desktop interface named `rulecanon-gui` that reuses the existing configuration, validation, generation, import, and reporting logic. After installing the wheel with pipx, launch it directly:
+
+```console
+rulecanon-gui
+```
+
+Standalone desktop executables that do not require a Python installation are also available from [GitHub Releases](https://github.com/emmy470/rulecanon/releases/tag/v0.7.0):
+
+- **Windows**: Extract `rulecanon-gui-windows-x64.zip` and run `rulecanon-gui.exe`. The binary is not code-signed, so SmartScreen may show a warning on first launch.
+- **Linux**: Extract `rulecanon-gui-linux-x64.zip` and run `./rulecanon-gui`. An X11 or Wayland desktop session is required.
+- **macOS**: Extract `rulecanon-gui-macos-<arch>.tar.gz` and open `rulecanon-gui.app`. The current build is ad-hoc signed and unnotarized. If Gatekeeper blocks it, right-click and choose Open, or run:
+
+```console
+xattr -dr com.apple.quarantine rulecanon-gui.app
+```
+
+The GUI opens a project directory, selects the rule source and output directory, runs read-only checks (`F5`), generates files (`Ctrl+G`, with an optional `--force` checkbox for unmanaged files), imports existing rules, creates a new rule source, and saves a complete diagnostic report (`Ctrl+S`). The main area lists findings, while the lower area provides Diff, Rule source, and Diagnostic report tabs. `Ctrl+O` opens another project. All processing stays local and makes no model or network calls.
 
 ## Quick start
 
@@ -130,6 +150,7 @@ Different tools read different rule files. When a team updates one configuration
 | `rulecanon generate --check` | Check generated files for drift without running lint |
 | `rulecanon check` | Check both drift and static lint without modifying the rule source or generated files |
 | `rulecanon lint --rules conflict,duplicate` | Select lint types. Without `--rules`, run all checks except drift |
+| `rulecanon-gui` | Launch the local desktop GUI for checking, generation, import, and report export |
 
 ## Compare rules with Git history
 
@@ -206,7 +227,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: emmy470/rulecanon@v0.6.0
+      - uses: emmy470/rulecanon@v0.7.0
         with:
           source: agents.yaml
           # out-dir: .                  # defaults to the source file's directory
@@ -235,7 +256,7 @@ Copying rules by hand depends on conventions. rulecanon replaces manual synchron
 
 ## Roadmap
 
-Since `v0.6.0`, all twelve generated targets support reverse import and migration, including multi-file Cursor rules, Aider configuration references, legacy Windsurf rules, and structured `AGENTS.generated.yaml` snapshots. The current version also supports deterministic semantic normalization for conflict detection, glob scope-overlap inference, static lint, and read-only CI checks. Detection runs locally without model calls. Future work will follow user feedback.
+Since `v0.6.0`, all twelve generated targets support reverse import and migration, including multi-file Cursor rules, Aider configuration references, legacy Windsurf rules, and structured `AGENTS.generated.yaml` snapshots. `v0.7.0` adds cross-platform desktop GUI distributions for Windows, Linux, and macOS while continuing to run deterministic semantic normalization for conflict detection, glob scope-overlap inference, static lint, and read-only CI checks locally. Future work will follow user feedback.
 
 ## License / Contributing
 
