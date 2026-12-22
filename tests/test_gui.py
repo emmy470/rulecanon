@@ -2,13 +2,22 @@ from __future__ import annotations
 
 import io
 import runpy
-import tkinter as tk
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from rulecanon import gui
+
+try:
+    import tkinter as tk
+except ModuleNotFoundError:
+    tk = None  # type: ignore[assignment]
+
+pytestmark = pytest.mark.skipif(
+    tk is None or gui.tk is None,
+    reason="Tkinter is unavailable in this Python interpreter",
+)
 
 
 def _source(root: Path, *, value: str = "Generate for all targets.") -> Path:
@@ -175,9 +184,9 @@ def test_main_reports_invalid_arguments_without_display(
 ) -> None:
     class BrokenTk:
         def __init__(self, *args: object, **kwargs: object) -> None:
-            raise tk.TclError("no display")
+            raise gui.tk.TclError("no display")  # type: ignore[union-attr]
 
-    monkeypatch.setattr(gui.tk, "Tk", BrokenTk)
+    monkeypatch.setattr(gui.tk, "Tk", BrokenTk)  # type: ignore[union-attr]
     stream = io.StringIO()
     assert gui.main([], stdout=stream) == 2
     assert "cannot open the desktop display" in stream.getvalue()
@@ -186,7 +195,7 @@ def test_main_reports_invalid_arguments_without_display(
         def destroy(self) -> None:
             pass
 
-    monkeypatch.setattr(gui.tk, "Tk", lambda: FakeRoot())
+    monkeypatch.setattr(gui.tk, "Tk", lambda: FakeRoot())  # type: ignore[union-attr]
     stream = io.StringIO()
     assert gui.main([str(Path("missing-project-path"))], stdout=stream) == 2
     assert "project directory does not exist" in stream.getvalue()
@@ -487,7 +496,7 @@ def test_smoke_mode_verifies_workspace_and_returns_status(
         def refresh(self) -> None:
             raise RuntimeError("synthetic smoke failure")
 
-    monkeypatch.setattr(gui.tk, "Tk", FakeRoot)
+    monkeypatch.setattr(gui.tk, "Tk", FakeRoot)  # type: ignore[union-attr]
     monkeypatch.setattr(gui, "RulecanonApp", FakeApp)
     stream = io.StringIO()
     assert gui.main([str(tmp_path), "--smoke"], stdout=stream) == 1
@@ -502,3 +511,15 @@ def test_smoke_mode_verifies_workspace_and_returns_status(
     stream = io.StringIO()
     assert gui.main([str(tmp_path), "--smoke"], stdout=stream) == 1
     assert "synthetic smoke failure" in stream.getvalue()
+
+
+def test_missing_tk_reports_clean_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(gui, "tk", None)
+    monkeypatch.setattr(gui, "ttk", None)
+    monkeypatch.setattr(gui, "filedialog", None)
+    monkeypatch.setattr(gui, "messagebox", None)
+    stream = io.StringIO()
+    assert gui.main([], stdout=stream) == 2
+    assert "Tkinter is not available" in stream.getvalue()
+    with pytest.raises(RuntimeError, match="Tkinter is not available"):
+        gui.RulecanonApp(object())  # type: ignore[arg-type]

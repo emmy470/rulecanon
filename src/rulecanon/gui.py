@@ -6,13 +6,24 @@ import argparse
 import base64
 import os
 import sys
-import tkinter as tk
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
-from tkinter import filedialog, messagebox, ttk
-from typing import Literal, TextIO
+from typing import TYPE_CHECKING, Literal, TextIO
+
+try:
+    import tkinter as tk
+    from tkinter import filedialog, messagebox, ttk
+except ModuleNotFoundError:  # pragma: no cover - exercised only without Tk
+    tk = None  # type: ignore[assignment]
+    filedialog = None  # type: ignore[assignment]
+    messagebox = None  # type: ignore[assignment]
+    ttk = None  # type: ignore[assignment]
+
+if TYPE_CHECKING:
+    import tkinter as tk
+    from tkinter import filedialog, messagebox, ttk
 
 from rulecanon.checks import (
     ALL_RULES,
@@ -324,6 +335,11 @@ class RulecanonApp:
         initial_source: str = DEFAULT_SOURCE.name,
         dialogs: bool = True,
     ) -> None:
+        if tk is None or ttk is None:
+            raise RuntimeError(
+                "Tkinter is not available in this Python installation; "
+                "install a Python build with Tk support or use the standalone GUI"
+            )
         self.root = root
         self.dialogs = dialogs
         self.colors = _style(root)
@@ -731,6 +747,12 @@ def _emit(message: str, stream: TextIO | None = None) -> None:
 def main(argv: Sequence[str] | None = None, *, stdout: TextIO | None = None) -> int:
     _restore_std_streams()
     args = _parse_args(argv)
+    if tk is None:
+        _emit(
+            "rulecanon-gui: Tkinter is not available in this Python installation",
+            stdout,
+        )
+        return 2
     try:
         root = tk.Tk()
     except tk.TclError as exc:

@@ -24,11 +24,17 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           python-version: ${{ matrix.python-version }}
-      - run: uv sync --locked --extra dev
+      - name: Sync development environment
+        env:
+          UV_PYTHON_PREFERENCE: only-managed
+        run: uv sync --locked --extra dev
       - run: uv run --no-sync ruff check src tests scripts
       - run: uv run --no-sync ruff format --check src tests scripts
       - run: uv run --no-sync mypy src
-      - run: uv run --no-sync pytest
+      - name: Run test suite
+        env:
+          UV_PYTHON_PREFERENCE: only-managed
+        run: uv run --no-sync pytest
 
   build:
     runs-on: ubuntu-latest
@@ -39,7 +45,10 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           python-version: '3.11'
-      - run: uv sync --locked --extra dev
+      - name: Sync development environment
+        env:
+          UV_PYTHON_PREFERENCE: only-managed
+        run: uv sync --locked --extra dev
       - run: uv run --no-sync ruff check src tests scripts
       - run: uv run --no-sync ruff format --check src tests scripts
       - run: uv run --no-sync mypy src
@@ -400,7 +409,10 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           python-version: '3.11'
-      - run: uv sync --locked --extra dev
+      - name: Sync development environment
+        env:
+          UV_PYTHON_PREFERENCE: only-managed
+        run: uv sync --locked --extra dev
       - name: Install Linux display wrapper
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y xvfb

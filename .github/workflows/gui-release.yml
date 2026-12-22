@@ -31,7 +31,10 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           python-version: '3.11'
-      - run: uv sync --locked --extra dev
+      - name: Sync development environment
+        env:
+          UV_PYTHON_PREFERENCE: only-managed
+        run: uv sync --locked --extra dev
       - name: Install Linux display wrapper
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y xvfb
