@@ -98,10 +98,10 @@ def test_gui_release_attests_and_verifies_all_archives() -> None:
         assert "--deny-self-hosted-runners" in script
 
 
-def test_ci_macos_tests_use_pinned_macos_15_runner() -> None:
+def test_ci_macos_tests_use_pinned_macos_15_intel_runner() -> None:
     data = _load_workflow("ci.yml")
     matrix = data["jobs"]["test"]["strategy"]["matrix"]
-    assert matrix["os"] == ["ubuntu-latest", "windows-latest", "macos-15"]
+    assert matrix["os"] == ["ubuntu-latest", "windows-latest", "macos-15-intel"]
 
 
 @pytest.mark.parametrize(
