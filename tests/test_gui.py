@@ -159,7 +159,7 @@ def test_init_project_creates_and_refuses_overwrite(tmp_path: Path) -> None:
 def test_version_title_and_icon_helpers(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    assert gui.app_version() == "0.7.0"
+    assert gui.app_version() == "0.7.1"
     assert "rulecanon" in gui.app_title()
     assert gui.icon_bytes() is not None
     monkeypatch.setattr(gui, "__file__", str(tmp_path / "gui.py"))

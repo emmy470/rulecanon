@@ -19,10 +19,10 @@
 
 ## 安装
 
-需要 Python 3.11 或更新版本。使用 pipx 从 [GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.7.0) 安装 `v0.7.0`：
+需要 Python 3.11 或更新版本。使用 pipx 从 [GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.7.1) 安装 `v0.7.1`：
 
 ```console
-pipx install https://github.com/emmy470/rulecanon/releases/download/v0.7.0/rulecanon-0.7.0-py3-none-any.whl
+pipx install https://github.com/emmy470/rulecanon/releases/download/v0.7.1/rulecanon-0.7.1-py3-none-any.whl
 rulecanon --version
 ```
 
@@ -42,15 +42,17 @@ uv sync --locked --python 3.11 --extra dev
 rulecanon-gui
 ```
 
-也可从 [GitHub Releases](https://github.com/emmy470/rulecanon/releases/tag/v0.7.0) 下载无需 Python 环境的桌面可执行程序：
+也可从 [GitHub Releases](https://github.com/emmy470/rulecanon/releases/tag/v0.7.1) 下载无需 Python 环境的桌面可执行程序：
 
 - **Windows**：解压 `rulecanon-gui-windows-x64.zip`，运行 `rulecanon-gui.exe`。程序未进行商业代码签名，首次运行可能触发 SmartScreen 提示。
 - **Linux**：解压 `rulecanon-gui-linux-x64.zip`，运行 `./rulecanon-gui`，需要 X11 或 Wayland 桌面环境。
-- **macOS**：解压 `rulecanon-gui-macos-<arch>.tar.gz`，打开 `rulecanon-gui.app`。当前为未签名的 ad-hoc 构建，若 Gatekeeper 阻止打开，可右键选择“打开”，或执行：
+- **macOS**：解压 `rulecanon-gui-macos-arm64.tar.gz` 或 `rulecanon-gui-macos-x64.tar.gz`，打开 `rulecanon-gui.app`。当前为未签名的 ad-hoc 构建，若 Gatekeeper 阻止打开，可右键选择“打开”，或执行：
 
 ```console
 xattr -dr com.apple.quarantine rulecanon-gui.app
 ```
+
+自 `v0.7.1` 起，四份 GUI 归档均提供 GitHub 构建来源证明，`GUI-SHA256SUMS` 同时覆盖 Windows x64、Linux x64、macOS arm64 与 macOS x64 归档。可使用 `gh attestation verify <归档文件> --repo emmy470/rulecanon --signer-workflow emmy470/rulecanon/.github/workflows/gui-release.yml --source-ref refs/tags/v0.7.1` 验证构建来源。Linux 或 Git Bash 使用 `sha256sum --check GUI-SHA256SUMS` 校验摘要，macOS 使用 `shasum -a 256 --check GUI-SHA256SUMS`。
 
 GUI 支持打开项目目录、选择规则源与输出目录、只读重新检查（`F5`）、生成文件（`Ctrl+G`，可勾选 `--force` 替换未托管文件）、导入已有规则、新建规则源以及保存完整诊断报告（`Ctrl+S`）。主区域显示检查发现，下方提供差异预览、规则源与诊断报告三个标签页；`Ctrl+O` 可快速打开项目。所有操作都在本地执行，不调用模型或外部服务。
 
@@ -227,7 +229,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: emmy470/rulecanon@v0.7.0
+      - uses: emmy470/rulecanon@v0.7.1
         with:
           source: agents.yaml
           # out-dir: .                  # 默认使用源文件所在目录
@@ -256,7 +258,7 @@ uv run rulecanon check --source examples/findings/agents.yaml --format markdown
 
 ## 路线图
 
-自 `v0.6.0` 起，十二种生成目标均支持反向导入与迁移，包括 Cursor 多文件、Aider 配置引用、Windsurf 旧版规则和结构化 `AGENTS.generated.yaml` 快照。`v0.7.0` 增加跨平台桌面 GUI 与 Windows、Linux、macOS 可执行程序发行版，继续在本地完成确定性语义归一化冲突检测、glob 作用域重叠推断、静态 lint 与只读 CI 检查。后续方向根据使用反馈安排。
+自 `v0.6.0` 起，十二种生成目标均支持反向导入与迁移，包括 Cursor 多文件、Aider 配置引用、Windsurf 旧版规则和结构化 `AGENTS.generated.yaml` 快照。`v0.7.0` 增加跨平台桌面 GUI 与 Windows、Linux、macOS 可执行程序发行版，`v0.7.1` 补齐 macOS arm64/x64 双架构归档与构建来源证明。下一阶段将推进 GUI 简体中文/English 双语切换、目标筛选与 `rulecanon check --format json`。
 
 ## License / Contributing
 

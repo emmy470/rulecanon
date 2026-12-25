@@ -396,12 +396,20 @@ jobs:
           out-dir: .tmp/ci-smoke
 
   gui:
-    name: gui (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    name: gui (${{ matrix.target }})
+    runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        include:
+          - target: windows-x64
+            runner: windows-latest
+          - target: linux-x64
+            runner: ubuntu-latest
+          - target: macos-arm64
+            runner: macos-15
+          - target: macos-x64
+            runner: macos-15-intel
     steps:
       - uses: actions/checkout@v6
         with:
@@ -420,7 +428,7 @@ jobs:
         run: uv run --no-sync python scripts/build-gui.py --out-dir "${{ runner.temp }}/gui-dist"
       - uses: actions/upload-artifact@v4
         with:
-          name: gui-ci-${{ matrix.os }}
+          name: gui-ci-${{ matrix.target }}
           path: ${{ runner.temp }}/gui-dist/*
           if-no-files-found: error
           retention-days: 1

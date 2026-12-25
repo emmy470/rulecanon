@@ -2,6 +2,19 @@
 
 本文记录 rulecanon 面向使用者的版本变更。
 
+## [0.7.1] - 2026-12-25
+
+### 新增
+
+- 桌面 GUI 发行版新增 macOS x64（Intel）可执行归档 `rulecanon-gui-macos-x64.tar.gz`，与现有 `rulecanon-gui-macos-arm64.tar.gz` 形成双架构覆盖，两份归档均在原生运行器上完成打包与解压后 `--smoke` 自检。
+- GUI 归档发布流程新增 GitHub 构建来源证明（build provenance attestation），对四份 GUI 归档签名，并按仓库、签名工作流与标签引用校验来源证明，同时回读校验 `GUI-SHA256SUMS` 与归档摘要。
+
+### 变更
+
+- GUI 发布工作流与 CI 的 GUI 构建矩阵扩展为 Windows x64、Linux x64、macOS arm64、macOS x64 四个原生目标。
+- 中英文 README 与 GitHub About 同步更新至 `v0.7.1`，补充 macOS 双架构归档与 `gh attestation verify` 校验说明。
+- 配置 schema 保持 `version: 1`，命令行参数、生成产物与检查规则兼容 `v0.7.0`。
+
 ## [0.7.0] - 2026-12-22
 
 ### 新增

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Stable release tag (for example, v0.7.0)
+        description: Stable release tag (for example, v0.7.1)
         required: true
         type: string
 
@@ -17,12 +17,20 @@ concurrency:
 
 jobs:
   build:
-    name: gui (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    name: gui (${{ matrix.target }})
+    runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        include:
+          - target: windows-x64
+            runner: windows-latest
+          - target: linux-x64
+            runner: ubuntu-latest
+          - target: macos-arm64
+            runner: macos-15
+          - target: macos-x64
+            runner: macos-15-intel
     steps:
       - uses: actions/checkout@v6
         with:
@@ -40,9 +48,20 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y xvfb
       - name: Build, package, and smoke-test GUI executable
         run: uv run --no-sync python scripts/build-gui.py --out-dir "${{ runner.temp }}/gui-dist"
+      - name: Verify expected GUI archive
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          case "$TARGET" in
+            windows-*|linux-*) archive="$RUNNER_TEMP/gui-dist/rulecanon-gui-${TARGET}.zip" ;;
+            macos-*) archive="$RUNNER_TEMP/gui-dist/rulecanon-gui-${TARGET}.tar.gz" ;;
+          esac
+          test -s "$archive"
+          test "$(find "$RUNNER_TEMP/gui-dist" -maxdepth 1 -type f | wc -l)" -eq 1
       - uses: actions/upload-artifact@v4
         with:
-          name: gui-release-${{ matrix.os }}
+          name: gui-release-${{ matrix.target }}
           path: ${{ runner.temp }}/gui-dist/*
           if-no-files-found: error
           retention-days: 3
@@ -52,6 +71,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     steps:
       - name: Download all GUI archives
         uses: actions/download-artifact@v4
@@ -65,25 +87,120 @@ jobs:
           RULECANON_TAG: ${{ inputs.tag }}
         run: |
           if [[ ! "$RULECANON_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo 'Select a stable release tag (for example, v0.7.0).' >&2
+            echo 'Select a stable release tag (for example, v0.7.1).' >&2
+            exit 1
+          fi
+          if [[ "$GITHUB_REF" != "refs/tags/$RULECANON_TAG" ]]; then
+            echo "Dispatch this workflow from refs/tags/$RULECANON_TAG." >&2
             exit 1
           fi
           cd gui-assets
-          files=(rulecanon-gui-windows-*.zip rulecanon-gui-linux-*.zip rulecanon-gui-macos-*.tar.gz)
-          for pattern in "${files[@]}"; do
-            if [[ ! -e "$pattern" ]]; then
-              echo "Missing GUI archive pattern: $pattern" >&2
+          expected=(
+            rulecanon-gui-windows-x64.zip
+            rulecanon-gui-linux-x64.zip
+            rulecanon-gui-macos-arm64.tar.gz
+            rulecanon-gui-macos-x64.tar.gz
+          )
+          for name in "${expected[@]}"; do
+            if [[ ! -f "$name" ]]; then
+              echo "Missing GUI archive: $name" >&2
               exit 1
             fi
           done
-          sha256sum rulecanon-gui-windows-*.zip rulecanon-gui-linux-*.zip rulecanon-gui-macos-*.tar.gz > GUI-SHA256SUMS
+          shopt -s nullglob
+          actual=(rulecanon-gui-*.zip rulecanon-gui-*.tar.gz)
+          expected_sorted=$(printf '%s\n' "${expected[@]}" | sort)
+          actual_sorted=$(printf '%s\n' "${actual[@]}" | sort)
+          if [[ "$actual_sorted" != "$expected_sorted" ]]; then
+            echo "Unexpected GUI archive set" >&2
+            printf '%s\n' "${actual[@]}" >&2
+            exit 1
+          fi
+          sha256sum --text "${expected[@]}" > GUI-SHA256SUMS
+          sha256sum --check GUI-SHA256SUMS
           cat GUI-SHA256SUMS
-      - name: Upload GUI assets to the draft release
+      - name: Attest GUI release archives
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            gui-assets/rulecanon-gui-windows-x64.zip
+            gui-assets/rulecanon-gui-linux-x64.zip
+            gui-assets/rulecanon-gui-macos-arm64.tar.gz
+            gui-assets/rulecanon-gui-macos-x64.tar.gz
+      - name: Verify GUI archive attestations
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           RULECANON_TAG: ${{ inputs.tag }}
         run: |
-          gh release upload "$RULECANON_TAG" gui-assets/* --repo "$GITHUB_REPOSITORY" --clobber
+          verify_all() {
+            for file in gui-assets/rulecanon-gui-*; do
+              gh attestation verify "$file" \
+                --repo "$GITHUB_REPOSITORY" \
+                --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/gui-release.yml" \
+                --source-ref "refs/tags/$RULECANON_TAG" \
+                --deny-self-hosted-runners >/dev/null || return 1
+            done
+          }
+          for attempt in 1 2 3 4 5 6; do
+            if verify_all; then
+              exit 0
+            fi
+            if [[ "$attempt" -eq 6 ]]; then
+              echo 'GUI archive attestation verification failed.' >&2
+              exit 1
+            fi
+            sleep 10
+          done
+      - name: Upload GUI assets to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RULECANON_TAG: ${{ inputs.tag }}
+        run: |
+          gh release upload "$RULECANON_TAG" \
+            gui-assets/rulecanon-gui-windows-x64.zip \
+            gui-assets/rulecanon-gui-linux-x64.zip \
+            gui-assets/rulecanon-gui-macos-arm64.tar.gz \
+            gui-assets/rulecanon-gui-macos-x64.tar.gz \
+            gui-assets/GUI-SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --clobber
           gh release view "$RULECANON_TAG" --repo "$GITHUB_REPOSITORY" --json assets \
             --jq '.assets[].name' | sort
+      - name: Verify published GUI assets and attestations
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RULECANON_TAG: ${{ inputs.tag }}
+        run: |
+          verify_dir="$RUNNER_TEMP/gui-release-verified"
+          rm -rf "$verify_dir"
+          mkdir -p "$verify_dir"
+          gh release download "$RULECANON_TAG" --repo "$GITHUB_REPOSITORY" \
+            --dir "$verify_dir" \
+            --pattern rulecanon-gui-windows-x64.zip \
+            --pattern rulecanon-gui-linux-x64.zip \
+            --pattern rulecanon-gui-macos-arm64.tar.gz \
+            --pattern rulecanon-gui-macos-x64.tar.gz \
+            --pattern GUI-SHA256SUMS
+          cd "$verify_dir"
+          sha256sum --check GUI-SHA256SUMS
+          verify_all() {
+            for file in rulecanon-gui-*.zip rulecanon-gui-*.tar.gz; do
+              gh attestation verify "$file" \
+                --repo "$GITHUB_REPOSITORY" \
+                --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/gui-release.yml" \
+                --source-ref "refs/tags/$RULECANON_TAG" \
+                --deny-self-hosted-runners >/dev/null || return 1
+            done
+          }
+          for attempt in 1 2 3 4 5 6; do
+            if verify_all; then
+              exit 0
+            fi
+            if [[ "$attempt" -eq 6 ]]; then
+              echo 'Published GUI attestation verification failed.' >&2
+              exit 1
+            fi
+            sleep 10
+          done
