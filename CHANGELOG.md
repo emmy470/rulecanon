@@ -12,6 +12,7 @@
 ### 变更
 
 - GUI 发布工作流与 CI 的 GUI 构建矩阵扩展为 Windows x64、Linux x64、macOS arm64、macOS x64 四个原生目标。
+- CI 的 macOS 测试运行器固定为 `macos-15`（arm64），避免 `macos-latest` 队列容量不足导致作业取消。
 - 中英文 README 与 GitHub About 同步更新至 `v0.7.1`，补充 macOS 双架构归档与 `gh attestation verify` 校验说明。
 - 配置 schema 保持 `version: 1`，命令行参数、生成产物与检查规则兼容 `v0.7.0`。
 
