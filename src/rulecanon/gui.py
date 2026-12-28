@@ -33,23 +33,21 @@ from rulecanon.checks import (
 )
 from rulecanon.config import DEFAULT_SOURCE, ConfigError, load_source
 from rulecanon.generation import Drift, find_drift, plan_files, write_files
+from rulecanon.gui_text import (
+    Language,
+    error_text,
+    finding_message,
+    system_language,
+    text,
+)
 from rulecanon.importer import import_markdown
 from rulecanon.report import text_report, visible
 from rulecanon.scaffold import create_source, initialize_source
 
 APP_NAME = "rulecanon"
-APP_TITLE_SUFFIX = "AI 规则控制台"
 WINDOW_SIZE = "1240x820"
 MIN_SIZE = (1040, 680)
 TEXT_WRAP: Literal["word"] = "word"
-CONFIG_FILETYPES = [
-    ("YAML 规则源", "*.yaml *.yml"),
-    ("所有文件", "*.*"),
-]
-MARKDOWN_FILETYPES = [
-    ("规则文件", "*.md *.markdown *.mdc *.yaml *.yml"),
-    ("所有文件", "*.*"),
-]
 
 
 @dataclass(frozen=True)
@@ -141,18 +139,20 @@ def load_workspace(
     )
 
 
-def diff_text(drifts: Sequence[Drift], *, limit: int | None = 12_000) -> str:
+def diff_text(
+    drifts: Sequence[Drift], *, limit: int | None = 12_000, lang: Language = "zh-CN"
+) -> str:
     """Join drift previews with a hard display cap so huge projects stay responsive."""
     if not drifts:
         return ""
     chunks: list[str] = []
     remaining = limit if limit is not None else None
     for item in drifts:
-        header = f"{item.path}: {item.status}\n"
-        body = visible(item.diff or "")
+        header = f"{visible(str(item.path))}: {text(lang, item.status)}\n"
+        body = "\n".join(visible(line) for line in item.diff.split("\n"))
         block = header + (body + "\n" if body else "")
         if remaining is not None and len(block) >= remaining:
-            marker = "\n… 预览已截断，请保存完整报告或使用命令行查看。\n"
+            marker = f"\n{text(lang, 'truncated')}\n"
             chunks.append(block[: max(0, remaining - len(marker))] + marker)
             break
         chunks.append(block)
@@ -166,12 +166,21 @@ def report_text(
     drifts: Sequence[Drift],
     *,
     limit: int | None = 12_000,
+    lang: Language = "zh-CN",
 ) -> str:
     if workspace.error:
-        return f"配置错误：\n{workspace.error}"
-    sections = [text_report(workspace.findings)]
+        return f"{text(lang, 'config_error')}\n{error_text(workspace.error, lang)}"
+    if lang == "en":
+        report = text_report(workspace.findings)
+    else:
+        report = "\n".join(
+            f"{visible(item.location)}: {text(lang, item.severity)} "
+            f"[{item.rule}] {finding_message(item, lang)}"
+            for item in workspace.findings
+        )
+    sections = [report or text(lang, "no_findings")]
     if drifts:
-        rendered = diff_text(drifts, limit=limit)
+        rendered = diff_text(drifts, limit=limit, lang=lang)
         if rendered:
             sections.append(rendered)
     return "\n\n".join(sections).strip()
@@ -222,8 +231,8 @@ def app_version() -> str:
         return "dev"
 
 
-def app_title() -> str:
-    return f"{APP_NAME} {app_version()} · {APP_TITLE_SUFFIX}"
+def app_title(lang: Language = "zh-CN") -> str:
+    return f"{APP_NAME} {app_version()} · {text(lang, 'title')}"
 
 
 def icon_bytes() -> bytes | None:
@@ -334,16 +343,14 @@ class RulecanonApp:
         initial_root: Path | None = None,
         initial_source: str = DEFAULT_SOURCE.name,
         dialogs: bool = True,
+        lang: Language | None = None,
     ) -> None:
+        self.lang: Language = lang or system_language()
         if tk is None or ttk is None:
-            raise RuntimeError(
-                "Tkinter is not available in this Python installation; "
-                "install a Python build with Tk support or use the standalone GUI"
-            )
+            raise RuntimeError(text(self.lang, "no_tk"))
         self.root = root
         self.dialogs = dialogs
         self.colors = _style(root)
-        root.title(app_title())
         root.geometry(WINDOW_SIZE)
         root.minsize(*MIN_SIZE)
         self._icon: tk.PhotoImage | None = None
@@ -362,13 +369,48 @@ class RulecanonApp:
         self.source_var = tk.StringVar(value=initial_source)
         self.out_var = tk.StringVar(value="")
         self.force_var = tk.BooleanVar(value=False)
-        self.status_var = tk.StringVar(value="就绪")
-        self.summary_var = tk.StringVar(value="未打开项目")
+        self.status_var = tk.StringVar()
+        self.summary_var = tk.StringVar()
+        self._status_key = "ready"
+        self._status_fields: dict[str, object] = {}
+        self._action_error: str | None = None
+        self._labels: dict[str, tk.StringVar] = {}
         self.workspace: WorkspaceInfo | None = None
         self._build()
+        self.set_language(self.lang)
         self._bind_shortcuts()
         if initial_root is not None:
             root.after(0, self.refresh)
+
+    def _label(self, key: str) -> tk.StringVar:
+        if key not in self._labels:
+            self._labels[key] = tk.StringVar(value=text(self.lang, key))
+        return self._labels[key]
+
+    def _status(self, key: str, **fields: object) -> None:
+        self._status_key = key
+        self._status_fields = fields
+        self.status_var.set(text(self.lang, key, **fields))
+
+    def set_language(self, lang: Language) -> None:
+        """Relabel in place without loading the project or replacing a YAML preview."""
+        self.lang = lang
+        self.root.title(app_title(lang))
+        for key, label in self._labels.items():
+            label.set(text(lang, key))
+        for column in ("severity", "rule", "location", "message"):
+            self.findings_tree.heading(column, text=text(lang, column))
+        for index, key in enumerate(("diff", "source", "report")):
+            self.detail_tabs.tk.call(
+                str(self.detail_tabs), "tab", index, "-text", text(lang, key)
+            )
+        self._status(self._status_key, **self._status_fields)
+        if self.workspace is not None:
+            self._render_diagnostics(self.workspace)
+        else:
+            self.summary_var.set(text(lang, "no_project"))
+        if self._action_error is not None:
+            self._show_action_error(self._action_error)
 
     def _build(self) -> None:
         root = self.root
@@ -383,10 +425,18 @@ class RulecanonApp:
         title.pack(side="left")
         ttk.Label(
             header,
-            text="  AI 助手规则同步与校验",
+            textvariable=self._label("subtitle"),
             style="Muted.TLabel",
             font=("TkDefaultFont", 12),
         ).pack(side="left", padx=(8, 0))
+        self.language_button = ttk.Button(
+            header,
+            textvariable=self._label("switch"),
+            command=lambda: self.set_language(
+                "en" if self.lang == "zh-CN" else "zh-CN"
+            ),
+        )
+        self.language_button.pack(side="right", padx=(12, 0))
         ttk.Label(header, textvariable=self.status_var, style="Muted.TLabel").pack(
             side="right"
         )
@@ -396,36 +446,38 @@ class RulecanonApp:
         self.action_buttons: dict[str, ttk.Button] = {}
 
         def add_button(
-            key: str, label: str, command: Callable[[], None], *, style: str = "TButton"
+            key: str, command: Callable[[], None], *, style: str = "TButton"
         ) -> None:
-            button = ttk.Button(toolbar, text=label, command=command, style=style)
+            button = ttk.Button(
+                toolbar, textvariable=self._label(key), command=command, style=style
+            )
             button.pack(side="left", padx=(0, 8))
             self.action_buttons[key] = button
 
-        add_button("open_project", "打开项目", self.choose_project)
-        add_button("refresh", "重新检查", self.refresh)
-        add_button("generate", "生成文件", self.generate, style="Accent.TButton")
-        add_button("import", "导入规则…", self.import_rules)
-        add_button("init", "新建规则源…", self.new_source)
-        add_button("save_report", "保存报告…", self.save_report)
+        add_button("open_project", self.choose_project)
+        add_button("refresh", self.refresh)
+        add_button("generate", self.generate, style="Accent.TButton")
+        add_button("import", self.import_rules)
+        add_button("init", self.new_source)
+        add_button("save_report", self.save_report)
 
         paths = ttk.Frame(root, padding=(20, 0, 20, 12))
         paths.pack(fill="x")
-        self._path_row(paths, 0, "项目目录", self.project_var, self.choose_project)
-        self._path_row(paths, 1, "规则源", self.source_var, self.choose_source)
-        self._path_row(paths, 2, "输出目录", self.out_var, self.choose_output)
+        self._path_row(paths, 0, "project", self.project_var, self.choose_project)
+        self._path_row(paths, 1, "source", self.source_var, self.choose_source)
+        self._path_row(paths, 2, "output", self.out_var, self.choose_output)
         paths.columnconfigure(1, weight=1)
 
         summary = ttk.Frame(root, padding=(20, 0, 20, 10))
         summary.pack(fill="x")
+        ttk.Checkbutton(
+            summary,
+            textvariable=self._label("force"),
+            variable=self.force_var,
+        ).pack(side="right")
         ttk.Label(summary, textvariable=self.summary_var, style="Muted.TLabel").pack(
             side="left"
         )
-        ttk.Checkbutton(
-            summary,
-            text="允许替换未托管文件（--force）",
-            variable=self.force_var,
-        ).pack(side="right")
 
         body = ttk.Panedwindow(root, orient="vertical")
         body.pack(fill="both", expand=True, padx=20, pady=(0, 12))
@@ -435,14 +487,13 @@ class RulecanonApp:
         self.findings_tree = ttk.Treeview(
             findings_box, columns=columns, show="headings", selectmode="browse"
         )
-        columns_spec: tuple[tuple[str, str, int, str], ...] = (
-            ("severity", "级别", 72, "center"),
-            ("rule", "规则", 130, "w"),
-            ("location", "位置", 220, "w"),
-            ("message", "发现", 640, "w"),
+        columns_spec = (
+            ("severity", 72, "center"),
+            ("rule", 130, "w"),
+            ("location", 220, "w"),
+            ("message", 640, "w"),
         )
-        for column, heading_text, width, anchor in columns_spec:
-            self.findings_tree.heading(column, text=heading_text)
+        for column, width, anchor in columns_spec:
             self.findings_tree.column(
                 column,
                 width=width,
@@ -465,17 +516,14 @@ class RulecanonApp:
         detail_box = ttk.Frame(body)
         self.detail_tabs = ttk.Notebook(detail_box)
         self.detail_tabs.pack(fill="both", expand=True)
-        self.diff_widget = self._text_tab(self.detail_tabs, "差异预览")
-        self.yaml_widget = self._text_tab(self.detail_tabs, "规则源")
-        self.report_widget = self._text_tab(self.detail_tabs, "诊断报告")
+        self.diff_widget = self._text_tab(self.detail_tabs)
+        self.yaml_widget = self._text_tab(self.detail_tabs)
+        self.report_widget = self._text_tab(self.detail_tabs)
         body.add(detail_box, weight=2)
 
         ttk.Label(
             root,
-            text=(
-                "快捷操作：Ctrl+O 打开项目 · F5 重新检查 · "
-                "Ctrl+G 生成 · Ctrl+S 保存报告"
-            ),
+            textvariable=self._label("shortcuts"),
             style="Muted.TLabel",
             padding=(20, 0, 20, 10),
         ).pack(fill="x")
@@ -488,16 +536,16 @@ class RulecanonApp:
         variable: tk.StringVar,
         action: Callable[[], None],
     ) -> None:
-        ttk.Label(parent, text=label, width=10).grid(
+        ttk.Label(parent, textvariable=self._label(label), width=14).grid(
             row=row, column=0, sticky="w", pady=3
         )
         entry = ttk.Entry(parent, textvariable=variable)
         entry.grid(row=row, column=1, sticky="ew", padx=(8, 8), pady=3)
-        ttk.Button(parent, text="选择…", command=action).grid(
+        ttk.Button(parent, textvariable=self._label("browse"), command=action).grid(
             row=row, column=2, sticky="e", pady=3
         )
 
-    def _text_tab(self, notebook: ttk.Notebook, title: str) -> tk.Text:
+    def _text_tab(self, notebook: ttk.Notebook) -> tk.Text:
         frame = ttk.Frame(notebook, padding=8)
         frame.columnconfigure(0, weight=1)
         frame.rowconfigure(0, weight=1)
@@ -518,7 +566,7 @@ class RulecanonApp:
         scroll = ttk.Scrollbar(frame, orient="vertical", command=widget.yview)
         widget.configure(yscrollcommand=scroll.set)
         scroll.grid(row=0, column=1, sticky="ns")
-        notebook.add(frame, text=title)
+        notebook.add(frame)
         widget.configure(state="disabled")
         return widget
 
@@ -549,7 +597,7 @@ class RulecanonApp:
 
     def choose_project(self) -> None:
         chosen = filedialog.askdirectory(
-            title="选择项目目录",
+            title=text(self.lang, "choose_project"),
             initialdir=self.project_var.get() or str(Path.cwd()),
         )
         if chosen:
@@ -560,9 +608,12 @@ class RulecanonApp:
         root, source, _ = self._path_values()
         initial = self._current_source_path()
         chosen = filedialog.askopenfilename(
-            title="选择 YAML 规则源",
+            title=text(self.lang, "choose_source"),
             initialdir=str(initial.parent) if initial.parent.exists() else str(root),
-            filetypes=CONFIG_FILETYPES,
+            filetypes=[
+                (text(self.lang, "yaml_files"), "*.yaml *.yml"),
+                (text(self.lang, "all_files"), "*.*"),
+            ],
         )
         if chosen:
             self.source_var.set(chosen)
@@ -570,7 +621,7 @@ class RulecanonApp:
 
     def choose_output(self) -> None:
         chosen = filedialog.askdirectory(
-            title="选择输出目录（留空则输出到规则源目录）",
+            title=text(self.lang, "choose_output"),
             initialdir=str(
                 Path(self.out_var.get() or self.project_var.get() or Path.cwd())
             ),
@@ -586,53 +637,74 @@ class RulecanonApp:
         self._render_workspace(workspace)
 
     def _render_workspace(self, workspace: WorkspaceInfo) -> None:
+        self._action_error = None
         tree = self.findings_tree
         for item in tree.get_children():
             tree.delete(item)
-        for finding in workspace.findings:
-            tree.insert(
-                "",
-                "end",
+        for index, finding in enumerate(workspace.findings):
+            tree.insert("", "end", iid=str(index), tags=(finding.severity,))
+        self._set_text(self.yaml_widget, workspace.source_text)
+        self._render_diagnostics(workspace)
+        if workspace.error:
+            self._status("check_failed")
+        else:
+            self._status("blocked" if workspace.blocked else "passed")
+        self._select_tab(0 if workspace.drift else 2)
+
+    def _render_diagnostics(self, workspace: WorkspaceInfo) -> None:
+        for index, finding in enumerate(workspace.findings):
+            self.findings_tree.item(
+                str(index),
                 values=(
-                    finding.severity,
+                    text(self.lang, finding.severity),
                     finding.rule,
                     visible(finding.location),
-                    visible(finding.message),
+                    visible(finding_message(finding, self.lang)),
                 ),
-                tags=(finding.severity,),
             )
+        self._set_text(
+            self.report_widget, report_text(workspace, workspace.drift, lang=self.lang)
+        )
         if workspace.error:
-            self.summary_var.set("配置错误 · 详见诊断报告")
-            self.status_var.set("检查失败")
+            self.summary_var.set(text(self.lang, "invalid"))
             self._set_text(self.diff_widget, "")
-            self._set_text(self.yaml_widget, "")
-            self._set_text(self.report_widget, f"配置错误：\n{workspace.error}")
-            self._select_tab(2)
             return
         error_count = sum(item.severity == "error" for item in workspace.findings)
         warn_count = sum(item.severity == "warn" for item in workspace.findings)
-        state = "需要处理" if workspace.blocked else "通过"
         self.summary_var.set(
-            f"{workspace.project_name} · {workspace.rules} 条规则 · "
-            f"{len(workspace.targets)} 个目标 · {error_count} 错误 / {warn_count} 告警"
+            text(
+                self.lang,
+                "summary",
+                project=workspace.project_name,
+                rules=workspace.rules,
+                targets=len(workspace.targets),
+                errors=error_count,
+                warnings=warn_count,
+            )
         )
-        self.status_var.set(state)
-        self._set_text(self.yaml_widget, workspace.source_text)
-        self._set_text(self.diff_widget, diff_text(workspace.drift) or "No drift.")
-        self._set_text(self.report_widget, report_text(workspace, workspace.drift))
-        self._select_tab(0 if workspace.drift else 2)
+        self._set_text(
+            self.diff_widget,
+            diff_text(workspace.drift, lang=self.lang) or text(self.lang, "no_drift"),
+        )
+
+    def _show_action_error(self, detail: str) -> None:
+        self._action_error = detail
+        self._set_text(
+            self.report_widget,
+            f"{text(self.lang, 'failed')}\n{error_text(detail, self.lang)}",
+        )
 
     def _run_action(self, handler: Callable[[], None]) -> None:
-        self.status_var.set("处理中…")
+        self._status("busy")
         try:
             handler()
         except (ConfigError, OSError, RuntimeError) as exc:
-            self.status_var.set("操作失败")
-            self._set_text(self.report_widget, f"操作失败：\n{visible(str(exc))}")
+            self._status("failed")
+            self._show_action_error(str(exc))
             self._select_tab(2)
-        finally:
-            if self.status_var.get() == "处理中…":
-                self.status_var.set("完成")
+        else:
+            if self._status_key == "busy":
+                self._status("done")
 
     def generate(self) -> None:
         root, source, out_dir = self._path_values()
@@ -643,18 +715,21 @@ class RulecanonApp:
             )
             self.refresh()
             if result.written:
-                self.status_var.set(f"已生成 {len(result.written)} 个文件")
+                self._status("generated", count=len(result.written))
             else:
-                self.status_var.set("文件已是最新")
+                self._status("current")
 
         self._run_action(work)
 
     def import_rules(self) -> None:
         root, source, _ = self._path_values()
         chosen = filedialog.askopenfilenames(
-            title="选择已有规则文件",
+            title=text(self.lang, "choose_import"),
             initialdir=str(root),
-            filetypes=MARKDOWN_FILETYPES,
+            filetypes=[
+                (text(self.lang, "rule_files"), "*.md *.markdown *.mdc *.yaml *.yml"),
+                (text(self.lang, "all_files"), "*.*"),
+            ],
         )
         if not chosen:
             return
@@ -668,11 +743,12 @@ class RulecanonApp:
             self._set_text(self.yaml_widget, content)
             self._select_tab(1)
             if self.confirm(
-                "导入规则", f"将规则写入 {destination}？\n不会覆盖已有文件。"
+                text(self.lang, "import_title"),
+                text(self.lang, "import_prompt", path=destination),
             ):
                 import_project(root, selected, source_name=target_source, write=True)
                 self.refresh()
-                self.status_var.set(f"已导入到 {destination.name}")
+                self._status("imported", name=destination.name)
 
         self._run_action(work)
 
@@ -682,12 +758,13 @@ class RulecanonApp:
 
         def work() -> None:
             if not self.confirm(
-                "新建规则源", f"在 {root / target_source} 创建初始规则源？"
+                text(self.lang, "init_title"),
+                text(self.lang, "init_prompt", path=root / target_source),
             ):
                 return
             init_project(root, target_source, None)
             self.refresh()
-            self.status_var.set(f"已创建 {target_source}")
+            self._status("created", name=target_source)
 
         self._run_action(work)
 
@@ -698,21 +775,22 @@ class RulecanonApp:
         if workspace is None:
             return
         destination = filedialog.asksaveasfilename(
-            title="保存诊断报告",
+            title=text(self.lang, "save_as"),
             defaultextension=".txt",
             initialfile="rulecanon-report.txt",
-            filetypes=[("文本报告", "*.txt"), ("Markdown", "*.md")],
+            filetypes=[(text(self.lang, "text_files"), "*.txt"), ("Markdown", "*.md")],
         )
         if not destination:
             return
 
         def work() -> None:
             Path(destination).write_text(
-                report_text(workspace, workspace.drift, limit=None) + "\n",
+                report_text(workspace, workspace.drift, limit=None, lang=self.lang)
+                + "\n",
                 encoding="utf-8",
                 newline="\n",
             )
-            self.status_var.set(f"已保存 {Path(destination).name}")
+            self._status("saved", name=Path(destination).name)
 
         self._run_action(work)
 
@@ -727,6 +805,12 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("project", nargs="?", help="Project directory to open.")
     parser.add_argument(
         "--source", default=DEFAULT_SOURCE.name, help="Rule source file name."
+    )
+    parser.add_argument(
+        "--lang",
+        choices=("zh-CN", "en"),
+        default=system_language(),
+        help="Interface language (default: system language, English fallback).",
     )
     parser.add_argument(
         "--smoke",
@@ -747,26 +831,25 @@ def _emit(message: str, stream: TextIO | None = None) -> None:
 def main(argv: Sequence[str] | None = None, *, stdout: TextIO | None = None) -> int:
     _restore_std_streams()
     args = _parse_args(argv)
+    lang: Language = args.lang
     if tk is None:
-        _emit(
-            "rulecanon-gui: Tkinter is not available in this Python installation",
-            stdout,
-        )
+        _emit(f"rulecanon-gui: {text(lang, 'no_tk')}", stdout)
         return 2
     try:
         root = tk.Tk()
     except tk.TclError as exc:
-        _emit(f"rulecanon-gui: cannot open the desktop display: {exc}", stdout)
+        _emit(f"rulecanon-gui: {text(lang, 'display_error')}: {exc}", stdout)
         return 2
     project = Path(args.project).expanduser() if args.project else Path.cwd()
     if not project.is_dir():
         root.destroy()
-        _emit(f"rulecanon-gui: project directory does not exist: {project}", stdout)
+        _emit(f"rulecanon-gui: {text(lang, 'missing_project')}: {project}", stdout)
         return 2
     app = RulecanonApp(
         root,
         initial_root=project,
         initial_source=args.source,
+        lang=lang,
     )
     if args.smoke:
         try:
@@ -775,12 +858,14 @@ def main(argv: Sequence[str] | None = None, *, stdout: TextIO | None = None) -> 
             root.update_idletasks()
         except Exception as exc:
             root.destroy()
-            _emit(f"rulecanon-gui smoke: failed: {visible(str(exc))}", stdout)
+            _emit(f"rulecanon-gui smoke: failed: {error_text(str(exc), lang)}", stdout)
             return 1
         root.destroy()
         if workspace is None or workspace.error is not None:
-            detail = "no workspace" if workspace is None else workspace.error
-            _emit(f"rulecanon-gui smoke: failed: {visible(detail or '')}", stdout)
+            detail = text(lang, "no_project") if workspace is None else workspace.error
+            _emit(
+                f"rulecanon-gui smoke: failed: {error_text(detail or '', lang)}", stdout
+            )
             return 1
         _emit(f"rulecanon-gui smoke: ok ({app_version()})", stdout)
         return 0

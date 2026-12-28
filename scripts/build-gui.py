@@ -133,10 +133,11 @@ def smoke_test(bundle: Path) -> None:
     with tempfile.TemporaryDirectory(prefix="rulecanon-gui-smoke-") as temp:
         fixture = Path(temp)
         fixture.joinpath("agents.yaml").write_text(SMOKE_SOURCE, encoding="utf-8")
-        run_smoke(fixture, bundle, slug)
+        for lang in ("zh-CN", "en"):
+            run_smoke(fixture, bundle, slug, lang)
 
 
-def run_smoke(fixture: Path, bundle: Path, slug: str) -> None:
+def run_smoke(fixture: Path, bundle: Path, slug: str, lang: str) -> None:
     executable = executable_path(bundle)
     if not executable.is_file():
         raise SystemExit(f"Built executable is missing: {executable}")
@@ -152,7 +153,7 @@ def run_smoke(fixture: Path, bundle: Path, slug: str) -> None:
             raise SystemExit(
                 "Linux GUI smoke requires DISPLAY, WAYLAND_DISPLAY, or xvfb-run"
             )
-    command = [str(executable), str(fixture), "--smoke"]
+    command = [str(executable), str(fixture), "--smoke", "--lang", lang]
     if xvfb is not None:
         command = [xvfb, "-a", *command]
     try:
@@ -167,10 +168,10 @@ def run_smoke(fixture: Path, bundle: Path, slug: str) -> None:
             timeout=120,
         )
     except subprocess.TimeoutExpired:
-        raise SystemExit("GUI smoke timed out") from None
+        raise SystemExit(f"GUI smoke ({lang}) timed out") from None
     if result.returncode != 0:
         raise SystemExit(
-            f"GUI smoke failed with exit code {result.returncode}: "
+            f"GUI smoke ({lang}) failed with exit code {result.returncode}: "
             f"{result.stdout.strip()} {result.stderr.strip()}"
         )
     expected_version = tomllib.loads(
@@ -178,9 +179,10 @@ def run_smoke(fixture: Path, bundle: Path, slug: str) -> None:
     )["project"]["version"]
     if f"rulecanon-gui smoke: ok ({expected_version})" not in result.stdout:
         raise SystemExit(
-            f"GUI smoke did not report version {expected_version}: "
+            f"GUI smoke ({lang}) did not report version {expected_version}: "
             f"{result.stdout.strip()} {result.stderr.strip()}"
         )
+    print(f"GUI smoke passed ({lang}, {expected_version})")
 
 
 def verify_contents(bundle: Path) -> None:

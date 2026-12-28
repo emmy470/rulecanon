@@ -42,6 +42,13 @@ uv sync --locked --python 3.11 --extra dev
 rulecanon-gui
 ```
 
+开发版会根据系统语言选择简体中文或 English，其他语言默认使用 English。点击窗口右上角的 **English** 或 **简体中文** 可随时切换，项目路径、规则源预览和本次检查结果都会保留。也可以在启动时指定语言。在源码仓库中用合成示例体验双语界面和窗口自检。
+
+```console
+uv run rulecanon-gui examples/minimal --lang zh-CN
+uv run rulecanon-gui examples/findings --lang en --smoke
+```
+
 也可从 [GitHub Releases](https://github.com/emmy470/rulecanon/releases/tag/v0.7.1) 下载无需 Python 环境的桌面可执行程序：
 
 - **Windows**：解压 `rulecanon-gui-windows-x64.zip`，运行 `rulecanon-gui.exe`。程序未进行商业代码签名，首次运行可能触发 SmartScreen 提示。

@@ -42,6 +42,13 @@ Since `v0.7.0`, rulecanon includes a Tkinter desktop interface named `rulecanon-
 rulecanon-gui
 ```
 
+The development build follows your system language and defaults to English for locales other than Chinese. Click **简体中文** or **English** in the top right to switch languages while keeping the project paths, source preview, and current findings. You can also choose the language at launch. Try the bundled examples from the repository root.
+
+```console
+uv run rulecanon-gui examples/minimal --lang zh-CN
+uv run rulecanon-gui examples/findings --lang en --smoke
+```
+
 Standalone desktop executables that do not require a Python installation are also available from [GitHub Releases](https://github.com/emmy470/rulecanon/releases/tag/v0.7.1):
 
 - **Windows**: Extract `rulecanon-gui-windows-x64.zip` and run `rulecanon-gui.exe`. The binary is not code-signed, so SmartScreen may show a warning on first launch.
