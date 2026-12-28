@@ -14,7 +14,7 @@ from rulecanon.generation import Drift, find_drift, plan_files, write_files
 from rulecanon.history import compare_history
 from rulecanon.importer import import_markdown
 from rulecanon.models import LintRule
-from rulecanon.report import markdown_error, markdown_report, text_report
+from rulecanon.report import json_report, markdown_error, markdown_report, text_report
 from rulecanon.scaffold import create_source, initialize_source
 from rulecanon.targets import TARGETS
 
@@ -206,6 +206,7 @@ FailOnOption = Annotated[
 class ReportFormat(StrEnum):
     text = "text"
     markdown = "markdown"
+    json = "json"
 
 
 def _run_checks(
@@ -222,12 +223,17 @@ def _run_checks(
         planned = plan_files(document, out_dir) if needs_outputs else []
         findings = inspect(document, planned, rules)
     except ConfigError as exc:
-        if report_format == ReportFormat.markdown:
+        if report_format == ReportFormat.text:
+            _invalid(exc)
+        if report_format == ReportFormat.json:
+            typer.echo(json_report((), (), input_error=True))
+        else:
             typer.echo(markdown_error())
-            raise typer.Exit(2) from None
-        _invalid(exc)
+        raise typer.Exit(2) from None
     is_blocking = blocking(findings, enforced)
-    if report_format == ReportFormat.markdown:
+    if report_format == ReportFormat.json:
+        typer.echo(json_report(findings, enforced))
+    elif report_format == ReportFormat.markdown:
         typer.echo(markdown_report(findings, is_blocking=is_blocking))
     else:
         typer.echo(text_report(findings))

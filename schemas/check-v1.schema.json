@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "rulecanon check report v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "blocking", "counts", "findings", "error"],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "blocking": { "type": "boolean" },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total", "error", "warn", "blocking"],
+      "properties": {
+        "total": { "$ref": "#/$defs/count" },
+        "error": { "$ref": "#/$defs/count" },
+        "warn": { "$ref": "#/$defs/count" },
+        "blocking": { "$ref": "#/$defs/count" }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rule", "severity", "path", "line", "message", "blocking"],
+        "properties": {
+          "rule": {
+            "enum": ["drift", "conflict", "scope_conflict", "duplicate", "dangerous", "hidden_char", "bloat"]
+          },
+          "severity": { "enum": ["error", "warn"] },
+          "path": { "type": "string", "minLength": 1 },
+          "line": { "type": ["integer", "null"], "minimum": 1 },
+          "message": { "type": "string", "minLength": 1 },
+          "blocking": { "type": "boolean" }
+        }
+      }
+    },
+    "error": { "enum": [null, "invalid_input"] }
+  },
+  "$defs": {
+    "count": { "type": "integer", "minimum": 0 }
+  }
+}

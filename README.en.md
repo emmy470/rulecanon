@@ -162,6 +162,7 @@ Different tools read different rule files. When a team updates one configuration
 | `rulecanon history --base <Git ref>` | Compare the rule source in Git history with the working tree without writing files |
 | `rulecanon generate --check` | Check generated files for drift without running lint |
 | `rulecanon check` | Check both drift and static lint without modifying the rule source or generated files |
+| `rulecanon check --format json` | Write a versioned check report to standard output for scripts and CI |
 | `rulecanon lint --rules conflict,duplicate` | Select lint types. Without `--rules`, run all checks except drift |
 | `rulecanon-gui` | Launch the local desktop GUI for checking, generation, import, and report export |
 
@@ -221,6 +222,18 @@ lint:
 Since `v0.5.0`, conflict detection compares normalized directives within one rule and across rules that apply to common targets. It recognizes common Chinese and English modal forms, negation, passive forms, verb inflections, articles, and a small fixed set of synonyms, such as `Use X` vs. `Avoid using X`, `Enable X` vs. `Do not enable X`, and `必须采用 X` vs. `不得使用 X`. Detection runs locally and deterministically without model calls. It compares complete action phrases and does not perform open-ended semantic inference.
 
 Scopes are checked by glob intersection. For example, `src/**` overlaps `src/api/**`, and `src/**/*.py` overlaps `**/*.py`, while `src/**` and `tests/**` remain isolated. Overlapping non-global scopes with equal `priority` report `scope_conflict`; other contradictions report `conflict`. Duplicate detection uses the same scope-overlap logic.
+
+### Machine-readable reports
+
+Run this synthetic example from the repository root. It produces nine findings, four of which block the check, and exits with `1`.
+
+```console
+rulecanon check --source examples/findings/agents.yaml --format json
+```
+
+`schema_version` is the integer `1`. The `counts` object contains `total`, `error`, `warn` and `blocking` counts. Each entry in `findings` has a check ID (`rule`), `severity`, `path`, one-based `line` (`null` for file-level findings), `message` and a `blocking` flag. A warning selected by `fail_on` counts as blocking and keeps its `warn` severity. [JSON Schema](schemas/check-v1.schema.json) · [Example report](examples/findings/report.json)
+
+On a completed check, `error` is `null`. The top-level `blocking` flag is `false` for exit code `0` and `true` for exit code `1`. An invalid source, output path or `--fail-on` value produces exit code `2`, `error: "invalid_input"`, `blocking: true`, zero counts and an empty `findings` array. JSON contains diagnostic metadata only and omits rule bodies, diffs and matched credentials. Use the default text format locally for input error details.
 
 ## CI integration
 

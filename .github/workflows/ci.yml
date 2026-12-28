@@ -74,6 +74,10 @@ jobs:
             grep -Fq "\`$code\`" "$report"
           done
           if grep -Fq 'fixture-only-input' "$report"; then exit 1; fi
+          status=0
+          .smoke/bin/rulecanon check --source examples/findings/agents.yaml --format json > "$RUNNER_TEMP/findings.json" || status=$?
+          test "$status" -eq 1
+          cmp examples/findings/report.json "$RUNNER_TEMP/findings.json"
       - name: Verify Markdown migration with the installed wheel
         run: |
           cd "$RUNNER_TEMP/rulecanon-demo"

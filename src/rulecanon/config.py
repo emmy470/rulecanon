@@ -24,7 +24,11 @@ class RuleLoader(yaml.SafeLoader):
     def compose_node(self, parent: Node | None, index: int) -> Node | None:
         if self.check_event(AliasEvent):
             raise ConfigError("YAML aliases are not supported")
-        return super().compose_node(parent, index)
+        node = super().compose_node(parent, index)
+        if isinstance(node, ScalarNode) and node.style == '"':
+            # Escaped surrogates can survive YAML decoding but break UTF-8 output.
+            node.value.encode("utf-8")
+        return node
 
     def construct_mapping(
         self, node: MappingNode, deep: bool = False
@@ -74,10 +78,13 @@ def _read_yaml(text: str) -> tuple[object, dict[tuple[str | int, ...], int]]:
         if node is None:
             return None, lines
         data: object = loader.construct_document(node)
-        _index_lines(node, (), lines)
-        return data, lines
+    except (ValueError, OverflowError, LookupError, AttributeError) as exc:
+        # PyYAML also raises built-in exceptions for invalid dates and typed scalars.
+        raise ConfigError("invalid YAML") from exc
     finally:
         loader.dispose()
+    _index_lines(node, (), lines)
+    return data, lines
 
 
 def validate_references(config: RuleConfig) -> None:

@@ -67,13 +67,16 @@ def select_rules(value: str | None, default: Sequence[LintRule]) -> list[LintRul
     return selected
 
 
-def blocking(findings: Sequence[Finding], fail_on: Collection[LintRule]) -> bool:
-    return any(
+def is_blocking(item: Finding, fail_on: Collection[LintRule]) -> bool:
+    return (
         item.severity == "error"
         or item.rule in fail_on
         or (item.rule == "scope_conflict" and "conflict" in fail_on)
-        for item in findings
     )
+
+
+def blocking(findings: Sequence[Finding], fail_on: Collection[LintRule]) -> bool:
+    return any(is_blocking(item, fail_on) for item in findings)
 
 
 def _rule_texts(source: Source) -> list[_RuleText]:

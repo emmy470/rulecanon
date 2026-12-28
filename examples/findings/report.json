@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "blocking": true,
+  "counts": {
+    "total": 9,
+    "error": 4,
+    "warn": 5,
+    "blocking": 4
+  },
+  "findings": [
+    {
+      "rule": "bloat",
+      "severity": "warn",
+      "path": "AGENTS.md",
+      "line": null,
+      "message": "Estimated 230 tokens (limit 75).",
+      "blocking": false
+    },
+    {
+      "rule": "drift",
+      "severity": "error",
+      "path": "AGENTS.md",
+      "line": null,
+      "message": "Generated file is missing.",
+      "blocking": true
+    },
+    {
+      "rule": "bloat",
+      "severity": "warn",
+      "path": "CLAUDE.md",
+      "line": null,
+      "message": "Estimated 230 tokens (limit 75).",
+      "blocking": false
+    },
+    {
+      "rule": "drift",
+      "severity": "error",
+      "path": "CLAUDE.md",
+      "line": null,
+      "message": "Generated file is changed.",
+      "blocking": true
+    },
+    {
+      "rule": "conflict",
+      "severity": "warn",
+      "path": "agents.yaml",
+      "line": 15,
+      "message": "Rules require-tests and skip-tests give opposing instructions.",
+      "blocking": false
+    },
+    {
+      "rule": "scope_conflict",
+      "severity": "warn",
+      "path": "agents.yaml",
+      "line": 25,
+      "message": "Rules format-a and format-b give opposing instructions.",
+      "blocking": false
+    },
+    {
+      "rule": "duplicate",
+      "severity": "warn",
+      "path": "agents.yaml",
+      "line": 31,
+      "message": "Rules record-notes-a and record-notes-b are very similar.",
+      "blocking": false
+    },
+    {
+      "rule": "dangerous",
+      "severity": "error",
+      "path": "agents.yaml",
+      "line": 34,
+      "message": "Rule synthetic-credential: hardcoded credential assignment.",
+      "blocking": true
+    },
+    {
+      "rule": "hidden_char",
+      "severity": "error",
+      "path": "agents.yaml",
+      "line": 38,
+      "message": "Contains U+200B after YAML decoding.",
+      "blocking": true
+    }
+  ],
+  "error": null
+}

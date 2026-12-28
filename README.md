@@ -162,6 +162,7 @@ rulecanon import AGENTS.generated.yaml --source restored.yaml
 | `rulecanon history --base <Git ref>` | 对比 Git 历史与工作树中的规则源，不写文件 |
 | `rulecanon generate --check` | 只读检查生成文件是否漂移，不运行 lint |
 | `rulecanon check` | 同时检查漂移和静态 lint，不写规则源或生成文件 |
+| `rulecanon check --format json` | 将带版本号的检查报告写到标准输出，供脚本和 CI 读取 |
 | `rulecanon lint --rules conflict,duplicate` | 选择 lint 类型；不指定 `--rules` 时运行除漂移外的全部检查 |
 | `rulecanon-gui` | 启动本地桌面 GUI，执行检查、生成、导入与报告保存 |
 
@@ -221,6 +222,18 @@ lint:
 自 `v0.5.0` 起，冲突检测会在同一条规则内和共同适用目标的规则之间比较归一化后的指令，支持常见中英文情态词、否定、被动表达、动词词形、冠词和少量固定同义表达，例如 `Use X` 与 `Avoid using X`、`Enable X` 与 `Do not enable X`、`必须采用 X` 与 `不得使用 X`。检测全程在本地确定性运行，不调用模型；只比较完整的动作短语，不做开放式语义推理。
 
 作用域通过 glob 交集判断是否重叠。例如 `src/**` 与 `src/api/**`、`src/**/*.py` 与 `**/*.py` 会共同检查，`src/**` 与 `tests/**` 保持隔离。重叠的非全局作用域在相同 `priority` 下的互斥指令报告为 `scope_conflict`，其余互斥指令报告为 `conflict`；重复规则检测使用相同的作用域交集判断。
+
+### 机器可读报告
+
+在仓库根目录运行合成示例。它会报告 9 条发现，其中 4 条阻断，退出码为 `1`。
+
+```console
+rulecanon check --source examples/findings/agents.yaml --format json
+```
+
+`schema_version` 为整数 `1`。`counts` 分别给出 `total`、`error`、`warn` 和 `blocking` 的数量。`findings` 中的每一项包含检查规则 ID `rule`、等级 `severity`、路径 `path`、从 1 开始的行号 `line`（整文件问题为 `null`）、诊断消息 `message` 和阻断标记 `blocking`。告警命中 `fail_on` 后会计入阻断数，等级仍为 `warn`。[JSON Schema](schemas/check-v1.schema.json) · [示例报告](examples/findings/report.json)
+
+检查完成时 `error` 为 `null`，顶层 `blocking` 对应退出码 `0`（`false`）或 `1`（`true`）。规则源、输出路径或 `--fail-on` 值无效时，退出码为 `2`，`error` 为 `"invalid_input"`，`blocking` 为 `true`，计数归零且 `findings` 为空。JSON 只输出诊断元数据，规则正文、差异和命中的凭据值均省略。需要具体输入错误时可在本地使用默认文本格式。
 
 ## CI 集成
 
