@@ -34,7 +34,7 @@ EXCLUDED_MODULES = (
 SMOKE_SOURCE = """version: 1
 project:
   name: gui-smoke
-targets: [agents]
+targets: [agents, claude, cursor, aider, agents-yaml]
 rules:
   - id: checks
     title: Checks

@@ -2,15 +2,17 @@
 
 本文记录 rulecanon 面向使用者的版本变更。
 
-## [Unreleased]
+## [0.8.0] - 2026-12-28
+
+本版提供 Windows x64 和 Linux x64 桌面归档。macOS 用户可下载 [v0.7.1 的 arm64 或 x64 归档](https://github.com/emmy470/rulecanon/releases/tag/v0.7.1)。原有 `version: 1` 规则源可直接使用。[GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.8.0) · [PyPI](https://pypi.org/project/rulecanon/0.8.0/)
 
 ### 新增
 
 - 桌面界面根据系统语言选择简体中文或 English，支持 `--lang zh-CN`、`--lang en` 和窗口内切换。切换时保留当前路径、规则源预览、检查结果和所选标签页。
-- Windows、Linux 和 macOS 的 GUI 构建流程在打包前和解压后分别用两种语言运行 `--smoke`。
+- GUI 构建流程在打包前和解压后分别用两种语言运行 `--smoke`。
 - 桌面端默认选中全部已配置目标，支持按目标检查、预览和局部生成。检查共享规则时保留完整规则源，取消全部勾选后停用生成。
 - GUI 发布工作流可用 `skip_macos` 单独发布 Windows 和 Linux 归档。校验清单与构建来源证明覆盖当次选定的全部归档。
-- `rulecanon check --format json` 输出版本为 `1` 的检查报告，含分类计数、发现位置、诊断消息和逐项阻断状态。三种报告格式共用退出码和阻断策略。[JSON Schema](schemas/check-v1.schema.json) · [合成报告](examples/findings/report.json)
+- `rulecanon check --format json` 输出版本为 `1` 的检查报告，含分类计数、发现位置、诊断消息和逐项阻断状态。三种报告格式共用退出码和阻断策略。[JSON Schema](https://github.com/emmy470/rulecanon/blob/v0.8.0/schemas/check-v1.schema.json) · [合成报告](https://github.com/emmy470/rulecanon/blob/v0.8.0/examples/findings/report.json)
 
 ### 修复
 
@@ -169,3 +171,7 @@
 - 冲突与危险指令基于文字模式检测，不是完整语义分析；不同非全局 glob 不做重叠推断。
 - 生成默认保留未托管的目标文件，旧 Cursor 产物需用户审阅后手动清理。
 - 现有 Markdown 规则的反向导入尚未支持。
+
+## 作者与致谢
+
+- **作者**：GitHub：https://github.com/emmy470 ｜ Gitee：https://gitee.com/KingSleyF

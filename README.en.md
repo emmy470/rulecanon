@@ -19,10 +19,10 @@
 
 ## Installation
 
-Python 3.11 or newer is required. Install `v0.7.1` from the [GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.7.1) with pipx:
+Python 3.11 or newer is required. Install `v0.8.0` from GitHub with pipx. Existing `version: 1` rule sources work directly. [Release notes](https://github.com/emmy470/rulecanon/releases/tag/v0.8.0)
 
 ```console
-pipx install https://github.com/emmy470/rulecanon/releases/download/v0.7.1/rulecanon-0.7.1-py3-none-any.whl
+pipx install https://github.com/emmy470/rulecanon/releases/download/v0.8.0/rulecanon-0.8.0-py3-none-any.whl
 rulecanon --version
 ```
 
@@ -42,28 +42,30 @@ Since `v0.7.0`, rulecanon includes a Tkinter desktop interface named `rulecanon-
 rulecanon-gui
 ```
 
-The development build follows your system language and defaults to English for locales other than Chinese. Click **简体中文** or **English** in the top right to switch languages while keeping the project paths, source preview, and current findings. You can also choose the language at launch. Try the bundled examples from the repository root.
+`v0.8.0` follows your system language and defaults to English for locales other than Chinese. Click **简体中文** or **English** in the top right to switch languages while keeping the project paths, selected targets, source preview and current findings. You can also choose the language at launch. Try the bundled examples from the repository root.
 
 ```console
 uv run rulecanon-gui examples/desktop --lang zh-CN
 uv run rulecanon-gui examples/findings --lang en --smoke
 ```
 
-Open the [multi-target example](examples/desktop/agents.yaml) with all configured targets selected by default. Select only `cursor` to preview the same changes as `rulecanon diff --source examples/desktop/agents.yaml --target cursor`. Changing the selection reruns read-only checks. `Ctrl+G` writes only the selected targets. Shared rules are always linted. Clearing all targets leaves source diagnostics available and disables generation, including the shortcut.
+Open the [multi-target example](https://github.com/emmy470/rulecanon/blob/v0.8.0/examples/desktop/agents.yaml) with all configured targets selected by default. Select only `cursor` to preview the same changes as `rulecanon diff --source examples/desktop/agents.yaml --target cursor`. Changing the selection reruns read-only checks. `Ctrl+G` writes only the selected targets. Shared rules are always linted. Clearing all targets leaves source diagnostics available and disables generation, including the shortcut.
 
 Partial generation preserves other targets’ files, including obsolete managed files. Selecting all also checks for leftovers from disabled targets. Review and remove obsolete files in scope before generating. `--force` applies only to unmanaged files in scope. The rule source is always protected.
 
-Standalone desktop executables that do not require a Python installation are also available from [GitHub Releases](https://github.com/emmy470/rulecanon/releases/tag/v0.7.1):
+The standalone desktop executables bundle Python. This release provides Windows x64 and Linux x64 archives. [v0.8.0 downloads and checksums](https://github.com/emmy470/rulecanon/releases/tag/v0.8.0)
 
-- **Windows**: Extract `rulecanon-gui-windows-x64.zip` and run `rulecanon-gui.exe`. The binary is not code-signed, so SmartScreen may show a warning on first launch.
-- **Linux**: Extract `rulecanon-gui-linux-x64.zip` and run `./rulecanon-gui`. An X11 or Wayland desktop session is required.
-- **macOS**: Extract `rulecanon-gui-macos-arm64.tar.gz` or `rulecanon-gui-macos-x64.tar.gz` and open `rulecanon-gui.app`. The current build is ad-hoc signed and unnotarized. If Gatekeeper blocks it, right-click and choose Open, or run:
+- **Windows x64** — Extract the archive and run `rulecanon-gui.exe`. [Download ZIP](https://github.com/emmy470/rulecanon/releases/download/v0.8.0/rulecanon-gui-windows-x64.zip)
+- **Linux x64** — Extract the archive and run `./rulecanon-gui` from the extracted directory in an X11 or Wayland desktop session. [Download ZIP](https://github.com/emmy470/rulecanon/releases/download/v0.8.0/rulecanon-gui-linux-x64.zip)
+- **macOS** — The latest standalone release for Apple Silicon and Intel is `v0.7.1`. Extract the archive and open `rulecanon-gui.app`. [Download arm64 or x64](https://github.com/emmy470/rulecanon/releases/tag/v0.7.1)
+
+Windows and Linux binaries are distributed without commercial code signatures. Each GUI archive has GitHub build provenance. Place the two `v0.8.0` archives and their `GUI-SHA256SUMS` file in the same folder. Verify the checksums on Linux or Git Bash and check provenance with GitHub CLI.
 
 ```console
-xattr -dr com.apple.quarantine rulecanon-gui.app
+sha256sum --check GUI-SHA256SUMS
+gh attestation verify rulecanon-gui-windows-x64.zip --repo emmy470/rulecanon --signer-workflow emmy470/rulecanon/.github/workflows/gui-release.yml --source-ref refs/tags/v0.8.0
+gh attestation verify rulecanon-gui-linux-x64.zip --repo emmy470/rulecanon --signer-workflow emmy470/rulecanon/.github/workflows/gui-release.yml --source-ref refs/tags/v0.8.0
 ```
-
-Since `v0.7.1`, all four GUI archives carry GitHub build provenance attestations, and `GUI-SHA256SUMS` covers the Windows x64, Linux x64, macOS arm64, and macOS x64 archives. Verify provenance with `gh attestation verify <archive> --repo emmy470/rulecanon --signer-workflow emmy470/rulecanon/.github/workflows/gui-release.yml --source-ref refs/tags/v0.7.1`. Use `sha256sum --check GUI-SHA256SUMS` on Linux or Git Bash, and `shasum -a 256 --check GUI-SHA256SUMS` on macOS.
 
 The GUI opens a project directory, selects the rule source and output directory, runs read-only checks (`F5`), generates files (`Ctrl+G`, with an optional `--force` checkbox for unmanaged files), imports existing rules, creates a new rule source, and saves a complete diagnostic report (`Ctrl+S`). The main area lists findings, while the lower area provides Diff, Rule source, and Diagnostic report tabs. `Ctrl+O` opens another project. All processing stays local and makes no model or network calls.
 
@@ -181,7 +183,7 @@ The command reads only local Git objects. It does not switch branches, write fil
 
 ## Rule sources and generated files
 
-The [minimal `agents.yaml` example](examples/minimal/agents.yaml) uses synthetic data. By default, it generates `agents` and `claude`. Use `targets` to select other targets. If `--out-dir` is omitted, output is written beside the rule source in the same project directory. `diff`, `generate --dry-run`, and `generate --check` do not write files.
+The [minimal `agents.yaml` example](https://github.com/emmy470/rulecanon/blob/v0.8.0/examples/minimal/agents.yaml) uses synthetic data. By default, it generates `agents` and `claude`. Use `targets` to select other targets. If `--out-dir` is omitted, output is written beside the rule source in the same project directory. `diff`, `generate --dry-run`, and `generate --check` do not write files.
 
 `generate` preserves files that do not contain a generation marker. Run `diff` first to review changes and migrate existing rules. Only an explicit `generate --force` can replace those files, and the source configuration remains protected. Since `v0.2.1`, disabling a target or deleting or renaming a Cursor rule causes validation to report the remaining managed file as `obsolete`, which the maintainer reviews and removes manually.
 
@@ -231,15 +233,15 @@ Run this synthetic example from the repository root. It produces nine findings, 
 rulecanon check --source examples/findings/agents.yaml --format json
 ```
 
-`schema_version` is the integer `1`. The `counts` object contains `total`, `error`, `warn` and `blocking` counts. Each entry in `findings` has a check ID (`rule`), `severity`, `path`, one-based `line` (`null` for file-level findings), `message` and a `blocking` flag. A warning selected by `fail_on` counts as blocking and keeps its `warn` severity. [JSON Schema](schemas/check-v1.schema.json) · [Example report](examples/findings/report.json)
+`schema_version` is the integer `1`. The `counts` object contains `total`, `error`, `warn` and `blocking` counts. Each entry in `findings` has a check ID (`rule`), `severity`, `path`, one-based `line` (`null` for file-level findings), `message` and a `blocking` flag. A warning selected by `fail_on` counts as blocking and keeps its `warn` severity. [JSON Schema](https://github.com/emmy470/rulecanon/blob/v0.8.0/schemas/check-v1.schema.json) · [Example report](https://github.com/emmy470/rulecanon/blob/v0.8.0/examples/findings/report.json)
 
 On a completed check, `error` is `null`. The top-level `blocking` flag is `false` for exit code `0` and `true` for exit code `1`. An invalid source, output path or `--fail-on` value produces exit code `2`, `error: "invalid_input"`, `blocking: true`, zero counts and an empty `findings` array. JSON contains diagnostic metadata only and omits rule bodies, diffs and matched credentials. Use the default text format locally for input error details.
 
 ## CI integration
 
-The [repository CI](.github/workflows/ci.yml) runs the public test suite with a 95% coverage gate on Linux, Windows, and macOS using Python 3.11 and 3.14. It also checks formatting, types, builds, and installation, then runs public examples. The [composite Action](action.yml) runs read-only `rulecanon check`, writes the diagnostic summary to the GitHub Actions Job Summary, does not post PR comments, and does not echo rule bodies, diffs, or matched credential values.
+The [repository CI](https://github.com/emmy470/rulecanon/blob/v0.8.0/.github/workflows/ci.yml) defaults to Linux, Windows and macOS on Python 3.11 and 3.14 with a 95% coverage gate. The `v0.8.0` release checks cover Windows and Linux. CI also checks formatting, types, builds, installation and public examples. The [composite Action](https://github.com/emmy470/rulecanon/blob/v0.8.0/action.yml) runs read-only `rulecanon check` and writes diagnostic metadata to the GitHub Actions Job Summary, omitting rule bodies, diffs and matched credentials.
 
-The following workflow pins the Action to a release that passed hosted CI.
+The following workflow pins the Action to the `v0.8.0` release tag.
 
 ```yaml
 name: AI rules
@@ -253,14 +255,14 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: emmy470/rulecanon@v0.7.1
+      - uses: emmy470/rulecanon@v0.8.0
         with:
           source: agents.yaml
           # out-dir: .                  # defaults to the source file's directory
           # fail-on: conflict            # conflicts warn by default
 ```
 
-The [synthetic example](examples/findings/agents.yaml) demonstrates all seven finding categories in one command. It is expected to exit with `1` while leaving the source and existing generated files unchanged:
+The [synthetic example](https://github.com/emmy470/rulecanon/blob/v0.8.0/examples/findings/agents.yaml) demonstrates all seven finding categories in one command. It is expected to exit with `1` while leaving the source and existing generated files unchanged:
 
 ```console
 uv run rulecanon check --source examples/findings/agents.yaml --format markdown
@@ -282,11 +284,11 @@ Copying rules by hand depends on conventions. rulecanon replaces manual synchron
 
 ## Roadmap
 
-Since `v0.6.0`, all twelve generated targets support reverse import and migration, including multi-file Cursor rules, Aider configuration references, legacy Windsurf rules, and structured `AGENTS.generated.yaml` snapshots. `v0.7.0` adds cross-platform desktop GUI distributions for Windows, Linux, and macOS, and `v0.7.1` completes the macOS arm64/x64 archives and build provenance attestations. The next stage adds Simplified Chinese/English GUI switching, target filtering, and `rulecanon check --format json`.
+`v0.6.0` added reverse import for all twelve targets. `v0.7.0` introduced the desktop GUI and `v0.7.1` completed both macOS architectures and GUI build provenance. `v0.8.0` adds Simplified Chinese and English switching, per-target checks and generation, and `rulecanon check --format json`.
 
 ## License / Contributing
 
-[MIT License](LICENSE). From the repository root, run `uv run pytest` to execute the public test suite with a 95% coverage gate. CI also validates Python 3.11 and 3.14 across Linux, Windows, and macOS.
+Run `uv run pytest` from the repository root to execute the public test suite. [MIT License](https://github.com/emmy470/rulecanon/blob/v0.8.0/LICENSE)
 
 ## Author and acknowledgements
 

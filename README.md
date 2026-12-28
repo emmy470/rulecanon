@@ -19,10 +19,10 @@
 
 ## 安装
 
-需要 Python 3.11 或更新版本。使用 pipx 从 [GitHub Release](https://github.com/emmy470/rulecanon/releases/tag/v0.7.1) 安装 `v0.7.1`：
+需要 Python 3.11 或更新版本。使用 pipx 从 GitHub Release 安装 `v0.8.0`，已有 `version: 1` 规则源可直接使用。[发行说明](https://github.com/emmy470/rulecanon/releases/tag/v0.8.0)
 
 ```console
-pipx install https://github.com/emmy470/rulecanon/releases/download/v0.7.1/rulecanon-0.7.1-py3-none-any.whl
+pipx install https://github.com/emmy470/rulecanon/releases/download/v0.8.0/rulecanon-0.8.0-py3-none-any.whl
 rulecanon --version
 ```
 
@@ -42,28 +42,30 @@ uv sync --locked --python 3.11 --extra dev
 rulecanon-gui
 ```
 
-开发版会根据系统语言选择简体中文或 English，其他语言默认使用 English。点击窗口右上角的 **English** 或 **简体中文** 可随时切换，项目路径、规则源预览和本次检查结果都会保留。也可以在启动时指定语言。在源码仓库中用合成示例体验双语界面和窗口自检。
+`v0.8.0` 根据系统语言选择简体中文或 English，其他语言默认使用 English。点击窗口右上角的 **English** 或 **简体中文** 可切换语言，项目路径、目标选择、规则源预览和本次检查结果都会保留。也可以在启动时指定语言。在源码仓库中用合成示例体验双语界面和窗口自检。
 
 ```console
 uv run rulecanon-gui examples/desktop --lang zh-CN
 uv run rulecanon-gui examples/findings --lang en --smoke
 ```
 
-打开[多目标示例](examples/desktop/agents.yaml)后，所有已配置目标默认选中。只勾选 `cursor` 时，差异预览与 `rulecanon diff --source examples/desktop/agents.yaml --target cursor` 对应。勾选变化会自动重新检查，`Ctrl+G` 只生成所选目标的文件。共享规则始终参与 lint。取消全部勾选后可查看规则源诊断，生成按钮和快捷键会停用。
+打开[多目标示例](https://github.com/emmy470/rulecanon/blob/v0.8.0/examples/desktop/agents.yaml)后，所有已配置目标默认选中。只勾选 `cursor` 时，差异预览与 `rulecanon diff --source examples/desktop/agents.yaml --target cursor` 对应。勾选变化会自动重新检查，`Ctrl+G` 只生成所选目标的文件。共享规则始终参与 lint。取消全部勾选后可查看规则源诊断，生成按钮和快捷键会停用。
 
 局部生成会保留其他目标的文件，包括遗留的托管文件。全选时也会检查已停用目标的遗留文件。若所选范围包含过期文件，请先审阅并手动清理。`--force` 只允许替换所选目标的未托管文件，规则源始终受保护。
 
-也可从 [GitHub Releases](https://github.com/emmy470/rulecanon/releases/tag/v0.7.1) 下载无需 Python 环境的桌面可执行程序：
+独立桌面程序内置 Python 环境。本次提供 Windows x64 和 Linux x64 两份归档。[v0.8.0 下载与校验清单](https://github.com/emmy470/rulecanon/releases/tag/v0.8.0)
 
-- **Windows**：解压 `rulecanon-gui-windows-x64.zip`，运行 `rulecanon-gui.exe`。程序未进行商业代码签名，首次运行可能触发 SmartScreen 提示。
-- **Linux**：解压 `rulecanon-gui-linux-x64.zip`，运行 `./rulecanon-gui`，需要 X11 或 Wayland 桌面环境。
-- **macOS**：解压 `rulecanon-gui-macos-arm64.tar.gz` 或 `rulecanon-gui-macos-x64.tar.gz`，打开 `rulecanon-gui.app`。当前为未签名的 ad-hoc 构建，若 Gatekeeper 阻止打开，可右键选择“打开”，或执行：
+- **Windows x64** 解压后运行 `rulecanon-gui.exe`。[下载 ZIP](https://github.com/emmy470/rulecanon/releases/download/v0.8.0/rulecanon-gui-windows-x64.zip)
+- **Linux x64** 在 X11 或 Wayland 桌面环境中解压，进入目录后运行 `./rulecanon-gui`。[下载 ZIP](https://github.com/emmy470/rulecanon/releases/download/v0.8.0/rulecanon-gui-linux-x64.zip)
+- **macOS** 的最新独立归档为 `v0.7.1`，支持 Apple Silicon 和 Intel。解压后打开 `rulecanon-gui.app`。[下载 arm64 或 x64 归档](https://github.com/emmy470/rulecanon/releases/tag/v0.7.1)
+
+Windows 和 Linux 程序未使用商业代码签名。每份 GUI 归档都有 GitHub 构建来源证明。将两份 `v0.8.0` 归档及同版本 `GUI-SHA256SUMS` 放在同一目录，可在 Linux 或 Git Bash 中核对摘要，并用 GitHub CLI 验证来源。
 
 ```console
-xattr -dr com.apple.quarantine rulecanon-gui.app
+sha256sum --check GUI-SHA256SUMS
+gh attestation verify rulecanon-gui-windows-x64.zip --repo emmy470/rulecanon --signer-workflow emmy470/rulecanon/.github/workflows/gui-release.yml --source-ref refs/tags/v0.8.0
+gh attestation verify rulecanon-gui-linux-x64.zip --repo emmy470/rulecanon --signer-workflow emmy470/rulecanon/.github/workflows/gui-release.yml --source-ref refs/tags/v0.8.0
 ```
-
-自 `v0.7.1` 起，四份 GUI 归档均提供 GitHub 构建来源证明，`GUI-SHA256SUMS` 同时覆盖 Windows x64、Linux x64、macOS arm64 与 macOS x64 归档。可使用 `gh attestation verify <归档文件> --repo emmy470/rulecanon --signer-workflow emmy470/rulecanon/.github/workflows/gui-release.yml --source-ref refs/tags/v0.7.1` 验证构建来源。Linux 或 Git Bash 使用 `sha256sum --check GUI-SHA256SUMS` 校验摘要，macOS 使用 `shasum -a 256 --check GUI-SHA256SUMS`。
 
 GUI 支持打开项目目录、选择规则源与输出目录、只读重新检查（`F5`）、生成文件（`Ctrl+G`，可勾选 `--force` 替换未托管文件）、导入已有规则、新建规则源以及保存完整诊断报告（`Ctrl+S`）。主区域显示检查发现，下方提供差异预览、规则源与诊断报告三个标签页；`Ctrl+O` 可快速打开项目。所有操作都在本地执行，不调用模型或外部服务。
 
@@ -181,7 +183,7 @@ rulecanon history --base main --source config/agents.yaml
 
 ## 规则源与生成文件
 
-[最小 `agents.yaml` 示例](examples/minimal/agents.yaml)使用合成数据。默认生成 `agents`、`claude`；用 `targets` 选择其他目标。未指定 `--out-dir` 时，输出与规则源位于同一项目目录。`diff`、`generate --dry-run` 和 `generate --check` 都不写文件。
+[最小 `agents.yaml` 示例](https://github.com/emmy470/rulecanon/blob/v0.8.0/examples/minimal/agents.yaml)使用合成数据。默认生成 `agents`、`claude`；用 `targets` 选择其他目标。未指定 `--out-dir` 时，输出与规则源位于同一项目目录。`diff`、`generate --dry-run` 和 `generate --check` 都不写文件。
 
 `generate` 默认保留没有生成标记的文件。先运行 `diff` 审阅并迁入原有规则。显式 `generate --force` 才可替换这些文件，源配置始终受保护。自 `v0.2.1` 起，停用目标或删除、重命名 Cursor 规则后，检查会将遗留的托管文件标为 `obsolete`，由维护者审阅并手动清理。
 
@@ -231,15 +233,15 @@ lint:
 rulecanon check --source examples/findings/agents.yaml --format json
 ```
 
-`schema_version` 为整数 `1`。`counts` 分别给出 `total`、`error`、`warn` 和 `blocking` 的数量。`findings` 中的每一项包含检查规则 ID `rule`、等级 `severity`、路径 `path`、从 1 开始的行号 `line`（整文件问题为 `null`）、诊断消息 `message` 和阻断标记 `blocking`。告警命中 `fail_on` 后会计入阻断数，等级仍为 `warn`。[JSON Schema](schemas/check-v1.schema.json) · [示例报告](examples/findings/report.json)
+`schema_version` 为整数 `1`。`counts` 分别给出 `total`、`error`、`warn` 和 `blocking` 的数量。`findings` 中的每一项包含检查规则 ID `rule`、等级 `severity`、路径 `path`、从 1 开始的行号 `line`（整文件问题为 `null`）、诊断消息 `message` 和阻断标记 `blocking`。告警命中 `fail_on` 后会计入阻断数，等级仍为 `warn`。[JSON Schema](https://github.com/emmy470/rulecanon/blob/v0.8.0/schemas/check-v1.schema.json) · [示例报告](https://github.com/emmy470/rulecanon/blob/v0.8.0/examples/findings/report.json)
 
 检查完成时 `error` 为 `null`，顶层 `blocking` 对应退出码 `0`（`false`）或 `1`（`true`）。规则源、输出路径或 `--fail-on` 值无效时，退出码为 `2`，`error` 为 `"invalid_input"`，`blocking` 为 `true`，计数归零且 `findings` 为空。JSON 只输出诊断元数据，规则正文、差异和命中的凭据值均省略。需要具体输入错误时可在本地使用默认文本格式。
 
 ## CI 集成
 
-[仓库 CI](.github/workflows/ci.yml)在 Linux、Windows、macOS 上以 Python 3.11 和 3.14 运行公开测试及 95% 覆盖率门禁，同时检查格式、类型、构建与安装并运行公开示例。[复合 Action](action.yml)运行只读 `rulecanon check`，将诊断摘要写入 GitHub Actions Job Summary，不发 PR 评论，也不回显规则正文、差异或命中的凭据值。
+[仓库 CI](https://github.com/emmy470/rulecanon/blob/v0.8.0/.github/workflows/ci.yml) 默认在 Linux、Windows、macOS 上用 Python 3.11 和 3.14 运行公开测试，覆盖率门槛为 95%。本次 `v0.8.0` 的验收平台为 Windows 和 Linux。CI 还检查格式、类型、构建、安装和公开示例。[复合 Action](https://github.com/emmy470/rulecanon/blob/v0.8.0/action.yml) 运行只读 `rulecanon check`，将诊断摘要写入 GitHub Actions Job Summary，省略规则正文、差异和命中的凭据值。
 
-下列工作流将 Action 固定到一个已通过托管 CI 的提交。
+下列工作流将 Action 固定到 `v0.8.0` 发行标签。
 
 ```yaml
 name: AI rules
@@ -253,14 +255,14 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: emmy470/rulecanon@v0.7.1
+      - uses: emmy470/rulecanon@v0.8.0
         with:
           source: agents.yaml
           # out-dir: .                  # 默认使用源文件所在目录
           # fail-on: conflict            # 默认冲突只告警
 ```
 
-用一条命令查看全部七类问题的[合成演示](examples/findings/agents.yaml)，预期退出 `1`，源文件和已有生成文件保持原样：
+用一条命令查看全部七类问题的[合成演示](https://github.com/emmy470/rulecanon/blob/v0.8.0/examples/findings/agents.yaml)，预期退出 `1`，源文件和已有生成文件保持原样：
 
 ```console
 uv run rulecanon check --source examples/findings/agents.yaml --format markdown
@@ -282,11 +284,11 @@ uv run rulecanon check --source examples/findings/agents.yaml --format markdown
 
 ## 路线图
 
-自 `v0.6.0` 起，十二种生成目标均支持反向导入与迁移，包括 Cursor 多文件、Aider 配置引用、Windsurf 旧版规则和结构化 `AGENTS.generated.yaml` 快照。`v0.7.0` 增加跨平台桌面 GUI 与 Windows、Linux、macOS 可执行程序发行版，`v0.7.1` 补齐 macOS arm64/x64 双架构归档与构建来源证明。下一阶段将推进 GUI 简体中文/English 双语切换、目标筛选与 `rulecanon check --format json`。
+`v0.6.0` 支持十二种目标的反向导入，`v0.7.0` 增加桌面 GUI，`v0.7.1` 补齐 macOS 双架构归档和构建来源证明。`v0.8.0` 支持简体中文与 English 切换、按目标检查和生成，以及 `rulecanon check --format json`。
 
 ## License / Contributing
 
-[MIT License](LICENSE)。在仓库根目录运行 `uv run pytest` 执行公开测试，覆盖率低于 95% 时失败；CI 还会在 Linux、Windows、macOS 上验证 Python 3.11 和 3.14。
+在仓库根目录运行 `uv run pytest` 执行公开测试。[MIT License](https://github.com/emmy470/rulecanon/blob/v0.8.0/LICENSE)
 
 ## 作者与致谢
 
