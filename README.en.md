@@ -45,9 +45,13 @@ rulecanon-gui
 The development build follows your system language and defaults to English for locales other than Chinese. Click **简体中文** or **English** in the top right to switch languages while keeping the project paths, source preview, and current findings. You can also choose the language at launch. Try the bundled examples from the repository root.
 
 ```console
-uv run rulecanon-gui examples/minimal --lang zh-CN
+uv run rulecanon-gui examples/desktop --lang zh-CN
 uv run rulecanon-gui examples/findings --lang en --smoke
 ```
+
+Open the [multi-target example](examples/desktop/agents.yaml) with all configured targets selected by default. Select only `cursor` to preview the same changes as `rulecanon diff --source examples/desktop/agents.yaml --target cursor`. Changing the selection reruns read-only checks. `Ctrl+G` writes only the selected targets. Shared rules are always linted. Clearing all targets leaves source diagnostics available and disables generation, including the shortcut.
+
+Partial generation preserves other targets’ files, including obsolete managed files. Selecting all also checks for leftovers from disabled targets. Review and remove obsolete files in scope before generating. `--force` applies only to unmanaged files in scope. The rule source is always protected.
 
 Standalone desktop executables that do not require a Python installation are also available from [GitHub Releases](https://github.com/emmy470/rulecanon/releases/tag/v0.7.1):
 

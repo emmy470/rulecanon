@@ -4,9 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Stable release tag (for example, v0.7.1)
+        description: Stable release tag (for example, v0.8.0)
         required: true
         type: string
+      skip_macos:
+        description: Build and publish only Windows and Linux GUI archives
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -18,19 +22,20 @@ concurrency:
 jobs:
   build:
     name: gui (${{ matrix.target }})
-    runs-on: ${{ matrix.runner }}
+    runs-on: >-
+      ${{ fromJSON('{
+        "windows-x64": "windows-latest",
+        "linux-x64": "ubuntu-latest",
+        "macos-arm64": "macos-15",
+        "macos-x64": "macos-15-intel"
+      }')[matrix.target] }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - target: windows-x64
-            runner: windows-latest
-          - target: linux-x64
-            runner: ubuntu-latest
-          - target: macos-arm64
-            runner: macos-15
-          - target: macos-x64
-            runner: macos-15-intel
+        target: [windows-x64, linux-x64, macos-arm64, macos-x64]
+        exclude: >-
+          ${{ fromJSON(inputs.skip_macos
+            && '[{"target":"macos-arm64"},{"target":"macos-x64"}]' || '[]') }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -85,9 +90,10 @@ jobs:
         shell: bash
         env:
           RULECANON_TAG: ${{ inputs.tag }}
+          SKIP_MACOS: ${{ inputs.skip_macos }}
         run: |
           if [[ ! "$RULECANON_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo 'Select a stable release tag (for example, v0.7.1).' >&2
+            echo 'Select a stable release tag (for example, v0.8.0).' >&2
             exit 1
           fi
           if [[ "$GITHUB_REF" != "refs/tags/$RULECANON_TAG" ]]; then
@@ -98,9 +104,13 @@ jobs:
           expected=(
             rulecanon-gui-windows-x64.zip
             rulecanon-gui-linux-x64.zip
-            rulecanon-gui-macos-arm64.tar.gz
-            rulecanon-gui-macos-x64.tar.gz
           )
+          if [[ "$SKIP_MACOS" != "true" ]]; then
+            expected+=(
+              rulecanon-gui-macos-arm64.tar.gz
+              rulecanon-gui-macos-x64.tar.gz
+            )
+          fi
           for name in "${expected[@]}"; do
             if [[ ! -f "$name" ]]; then
               echo "Missing GUI archive: $name" >&2
@@ -108,7 +118,7 @@ jobs:
             fi
           done
           shopt -s nullglob
-          actual=(rulecanon-gui-*.zip rulecanon-gui-*.tar.gz)
+          actual=(rulecanon-gui-*)
           expected_sorted=$(printf '%s\n' "${expected[@]}" | sort)
           actual_sorted=$(printf '%s\n' "${actual[@]}" | sort)
           if [[ "$actual_sorted" != "$expected_sorted" ]]; then
@@ -122,11 +132,7 @@ jobs:
       - name: Attest GUI release archives
         uses: actions/attest-build-provenance@v4
         with:
-          subject-path: |
-            gui-assets/rulecanon-gui-windows-x64.zip
-            gui-assets/rulecanon-gui-linux-x64.zip
-            gui-assets/rulecanon-gui-macos-arm64.tar.gz
-            gui-assets/rulecanon-gui-macos-x64.tar.gz
+          subject-path: gui-assets/rulecanon-gui-*
       - name: Verify GUI archive attestations
         shell: bash
         env:
@@ -159,10 +165,7 @@ jobs:
           RULECANON_TAG: ${{ inputs.tag }}
         run: |
           gh release upload "$RULECANON_TAG" \
-            gui-assets/rulecanon-gui-windows-x64.zip \
-            gui-assets/rulecanon-gui-linux-x64.zip \
-            gui-assets/rulecanon-gui-macos-arm64.tar.gz \
-            gui-assets/rulecanon-gui-macos-x64.tar.gz \
+            gui-assets/rulecanon-gui-* \
             gui-assets/GUI-SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --clobber
           gh release view "$RULECANON_TAG" --repo "$GITHUB_REPOSITORY" --json assets \
@@ -178,15 +181,14 @@ jobs:
           mkdir -p "$verify_dir"
           gh release download "$RULECANON_TAG" --repo "$GITHUB_REPOSITORY" \
             --dir "$verify_dir" \
-            --pattern rulecanon-gui-windows-x64.zip \
-            --pattern rulecanon-gui-linux-x64.zip \
-            --pattern rulecanon-gui-macos-arm64.tar.gz \
-            --pattern rulecanon-gui-macos-x64.tar.gz \
+            --pattern 'rulecanon-gui-*' \
             --pattern GUI-SHA256SUMS
+          cmp gui-assets/GUI-SHA256SUMS "$verify_dir/GUI-SHA256SUMS"
           cd "$verify_dir"
           sha256sum --check GUI-SHA256SUMS
+          diff -u <(cut -c67- GUI-SHA256SUMS | sort) <(printf '%s\n' rulecanon-gui-* | sort)
           verify_all() {
-            for file in rulecanon-gui-*.zip rulecanon-gui-*.tar.gz; do
+            for file in rulecanon-gui-*; do
               gh attestation verify "$file" \
                 --repo "$GITHUB_REPOSITORY" \
                 --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/gui-release.yml" \

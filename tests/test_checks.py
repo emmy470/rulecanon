@@ -339,9 +339,17 @@ def test_directive_negative_pairs(first: str, second: str) -> None:
     assert not any(a[key] != b[key] for key in a.keys() & b.keys())
 
 
-def test_opposing_claims_inside_one_rule_are_collected() -> None:
-    result = claims("Use tabs.\nDo not use tabs.")
+@pytest.mark.parametrize("separator", [".\n", ". ", "!  ", "。"])
+def test_opposing_claims_inside_one_rule_are_collected(separator: str) -> None:
+    result = claims(f"Use tabs{separator}Do not use tabs.")
     assert result[("obligation", "use tabs")] == {True, False}
+
+
+def test_english_sentence_breaks_preserve_dotted_names_and_versions() -> None:
+    result = claims("Use Python 3.11. Avoid Python 3.14. Use main.py. Avoid main.js.")
+    assert result[("obligation", "use python 3.11")] == {True}
+    assert result[("obligation", "use main.py")] == {True}
+    assert all(len(polarities) == 1 for polarities in result.values())
 
 
 @pytest.mark.parametrize(

@@ -195,7 +195,7 @@ _IMPERATIVE_ZH = re.compile(
 )
 _LIST_MARKER = re.compile(r"^\s*(?:[-*+]\s+|\d+[.)]\s+)")
 _BLOCKQUOTE = re.compile(r"^(?:>\s*)+")
-_CLAIM_CLAUSE = re.compile(r"[\n;；。！？,，]+")
+_CLAIM_CLAUSE = re.compile(r"[\n;；。！？,，]+|[.!?]\s+")
 _LEADING_CONJUNCTION = re.compile(
     r"^(?:(?:and|but|also)\b|并且|而且|但是|但|同时)\s*", re.IGNORECASE
 )

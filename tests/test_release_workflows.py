@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
 from types import ModuleType
 
@@ -38,11 +39,19 @@ def test_gui_matrix_covers_four_native_targets(workflow: str, job_name: str) -> 
     data = _load_workflow(workflow)
     jobs = data["jobs"]
     assert isinstance(jobs, dict)
-    matrix = jobs[job_name]["strategy"]["matrix"]["include"]
-    actual = {entry["target"]: entry["runner"] for entry in matrix}
+    job = jobs[job_name]
+    matrix = job["strategy"]["matrix"]
+    assert set(matrix["target"]) == set(EXPECTED_TARGETS)
+    actual = json.loads(job["runs-on"].split("'")[1])
     assert actual == {
         target: runner for target, (runner, _archive) in EXPECTED_TARGETS.items()
     }
+    assert "[matrix.target]" in job["runs-on"]
+    switch = "inputs.skip_macos" if job_name == "build" else "vars.RULECANON_SKIP_MACOS"
+    assert switch in matrix["exclude"]
+    exclude = json.loads(matrix["exclude"].split("&& '")[1].split("'")[0])
+    omitted = {entry["target"] for entry in exclude}
+    assert set(matrix["target"]) - omitted == {"windows-x64", "linux-x64"}
 
 
 def test_gui_release_attests_and_verifies_all_archives() -> None:
@@ -59,28 +68,26 @@ def test_gui_release_attests_and_verifies_all_archives() -> None:
     steps = publish["steps"]
     by_name = {step["name"]: step for step in steps if "name" in step}
     archives = [archive for _runner, archive in EXPECTED_TARGETS.values()]
-    archive_paths = {f"gui-assets/{archive}" for archive in archives}
-
-    subject_lines = {
-        line.strip()
-        for line in by_name["Attest GUI release archives"]["with"][
-            "subject-path"
-        ].splitlines()
-        if line.strip()
-    }
-    assert subject_lines == archive_paths
+    dispatch = data[True]["workflow_dispatch"]  # PyYAML reads "on" as True.
+    assert dispatch["inputs"]["skip_macos"]["default"] is False
+    subject = by_name["Attest GUI release archives"]["with"]["subject-path"]
+    assert subject == "gui-assets/rulecanon-gui-*"
 
     manifest_step = by_name["Verify archives and checksum manifest"]["run"]
-    for archive in archives:
-        assert archive in manifest_step
+    base, optional = manifest_step.split('if [[ "$SKIP_MACOS" != "true" ]]')
+    assert all(archive in base for archive in archives[:2])
+    assert all(archive in optional for archive in archives[2:])
+    assert '"$actual_sorted" != "$expected_sorted"' in manifest_step
     assert 'sha256sum --text "${expected[@]}" > GUI-SHA256SUMS' in manifest_step
     assert "sha256sum --check GUI-SHA256SUMS" in manifest_step
     assert '"$GITHUB_REF" != "refs/tags/$RULECANON_TAG"' in manifest_step
 
     upload_step = by_name["Upload GUI assets to the release"]["run"]
-    for archive in archives:
-        assert f"gui-assets/{archive}" in upload_step
+    assert subject in upload_step
     assert "gui-assets/GUI-SHA256SUMS" in upload_step
+    download = by_name["Verify published GUI assets and attestations"]["run"]
+    assert "--pattern 'rulecanon-gui-*'" in download
+    assert 'cmp gui-assets/GUI-SHA256SUMS "$verify_dir/GUI-SHA256SUMS"' in download
 
     for name in (
         "Verify GUI archive attestations",
@@ -102,6 +109,8 @@ def test_ci_macos_tests_use_pinned_macos_15_intel_runner() -> None:
     data = _load_workflow("ci.yml")
     matrix = data["jobs"]["test"]["strategy"]["matrix"]
     assert matrix["os"] == ["ubuntu-latest", "windows-latest", "macos-15-intel"]
+    assert "vars.RULECANON_SKIP_MACOS == 'true'" in matrix["exclude"]
+    assert '[{"os":"macos-15-intel"}]' in matrix["exclude"]
 
 
 @pytest.mark.parametrize(

@@ -7,7 +7,7 @@ import base64
 import os
 import sys
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, TextIO
@@ -57,14 +57,15 @@ class WorkspaceInfo:
     root: Path
     source: Path
     revision: str
-    project_name: str
-    rules: int
-    targets: tuple[str, ...]
-    findings: tuple[Finding, ...]
-    drift: tuple[Drift, ...]
+    project_name: str = ""
+    rules: int = 0
+    targets: tuple[str, ...] = ()
+    findings: tuple[Finding, ...] = ()
+    drift: tuple[Drift, ...] = ()
     source_text: str = ""
     blocked: bool = True
     error: str | None = None
+    selected_targets: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -85,6 +86,7 @@ def load_workspace(
     source_name: str = DEFAULT_SOURCE.name,
     *,
     out_dir: Path | None = None,
+    targets: tuple[str, ...] | None = None,
 ) -> WorkspaceInfo:
     """Load a project and compute diagnostics without changing any file."""
     try:
@@ -95,11 +97,6 @@ def load_workspace(
             root=Path(str(root)),
             source=Path(source_name),
             revision="0",
-            project_name="",
-            rules=0,
-            targets=(),
-            findings=(),
-            drift=(),
             error=str(exc),
         )
     revision = "0"
@@ -107,35 +104,33 @@ def load_workspace(
         revision = str(source_path.stat().st_mtime_ns)
     except OSError:
         pass
+    workspace = WorkspaceInfo(root=base, source=source_path, revision=revision)
     try:
         source = load_source(source_path)
-        planned = plan_files(source, out_dir)
+        configured = tuple(source.config.targets)
+        selected = tuple(
+            name for name in configured if targets is None or name in targets
+        )
+        # Keep the selector usable even if one of the outputs cannot be read.
+        workspace = replace(
+            workspace,
+            project_name=source.config.project.name,
+            rules=len(source.config.rules),
+            targets=configured,
+            selected_targets=selected,
+            source_text=source.text,
+        )
+        scope = None if selected == configured else selected
+        planned = plan_files(source, out_dir, scope) if selected else []
         drifts = find_drift(planned, preview=True)
         findings = inspect(source, planned, ALL_RULES)
-        is_blocked = blocking(findings, source.config.lint.fail_on)
     except (ConfigError, OSError, RuntimeError) as exc:
-        return WorkspaceInfo(
-            root=base,
-            source=source_path,
-            revision=revision,
-            project_name="",
-            rules=0,
-            targets=(),
-            findings=(),
-            drift=(),
-            error=str(exc),
-        )
-    return WorkspaceInfo(
-        root=base,
-        source=source_path,
-        revision=revision,
-        project_name=source.config.project.name,
-        rules=len(source.config.rules),
-        targets=tuple(source.config.targets),
+        return replace(workspace, error=str(exc))
+    return replace(
+        workspace,
         findings=tuple(findings),
         drift=tuple(drifts),
-        source_text=source.text,
-        blocked=is_blocked,
+        blocked=blocking(findings, source.config.lint.fail_on),
     )
 
 
@@ -192,11 +187,16 @@ def generate_project(
     *,
     out_dir: Path | None = None,
     force: bool = False,
+    targets: tuple[str, ...] | None = None,
 ) -> GenerateResult:
     """Render and write configured targets, returning written paths and drift."""
     source_path = _resolve_source(root.expanduser().resolve(), source_name)
     source = load_source(source_path)
-    planned = plan_files(source, out_dir)
+    # All targets also check for managed files from disabled adapters.
+    scope = targets
+    if targets is not None and set(targets) == set(source.config.targets):
+        scope = None
+    planned = plan_files(source, out_dir, scope)
     written = tuple(path.as_posix() for path in write_files(planned, force=force))
     drifts = tuple(find_drift(planned, preview=True))
     return GenerateResult(written=written, drifts=drifts)
@@ -369,6 +369,10 @@ class RulecanonApp:
         self.source_var = tk.StringVar(value=initial_source)
         self.out_var = tk.StringVar(value="")
         self.force_var = tk.BooleanVar(value=False)
+        self.all_targets_var = tk.BooleanVar(value=False)
+        self.target_vars: dict[str, tk.BooleanVar] = {}
+        self.target_buttons: dict[str, ttk.Checkbutton] = {}
+        self._source_input: tuple[Path, str] | None = None
         self.status_var = tk.StringVar()
         self.summary_var = tk.StringVar()
         self._status_key = "ready"
@@ -467,6 +471,22 @@ class RulecanonApp:
         self._path_row(paths, 1, "source", self.source_var, self.choose_source)
         self._path_row(paths, 2, "output", self.out_var, self.choose_output)
         paths.columnconfigure(1, weight=1)
+
+        targets = ttk.Frame(root, padding=(20, 0, 20, 8))
+        targets.pack(fill="x")
+        ttk.Label(targets, textvariable=self._label("targets"), width=14).pack(
+            side="left"
+        )
+        self.all_targets_button = ttk.Checkbutton(
+            targets,
+            textvariable=self._label("all_targets"),
+            variable=self.all_targets_var,
+            command=self._toggle_all_targets,
+            state="disabled",
+        )
+        self.all_targets_button.pack(side="left", padx=(8, 14))
+        self.target_box = ttk.Frame(targets)
+        self.target_box.pack(side="left", fill="x", expand=True)
 
         summary = ttk.Frame(root, padding=(20, 0, 20, 10))
         summary.pack(fill="x")
@@ -630,14 +650,53 @@ class RulecanonApp:
             self.out_var.set(chosen)
             self.refresh()
 
+    def _selected_targets(self) -> tuple[str, ...]:
+        return tuple(name for name, var in self.target_vars.items() if var.get())
+
+    def _toggle_all_targets(self) -> None:
+        for var in self.target_vars.values():
+            var.set(self.all_targets_var.get())
+        self.refresh()
+
+    def _render_targets(self, workspace: WorkspaceInfo) -> None:
+        if tuple(self.target_vars) != workspace.targets:
+            for button in self.target_buttons.values():
+                button.destroy()
+            self.target_buttons.clear()
+            self.target_vars.clear()
+            for index, name in enumerate(workspace.targets):
+                var = tk.BooleanVar()
+                button = ttk.Checkbutton(
+                    self.target_box, text=name, variable=var, command=self.refresh
+                )
+                button.grid(row=index // 6, column=index % 6, sticky="w", padx=(0, 10))
+                self.target_vars[name] = var
+                self.target_buttons[name] = button
+        for name, var in self.target_vars.items():
+            var.set(name in workspace.selected_targets)
+        self.all_targets_var.set(
+            bool(workspace.targets) and workspace.selected_targets == workspace.targets
+        )
+        self.all_targets_button.state(
+            ["!disabled" if workspace.targets else "disabled"]
+        )
+        self.action_buttons["generate"].state(
+            ["!disabled" if workspace.selected_targets else "disabled"]
+        )
+
     def refresh(self) -> None:
         root, source, out_dir = self._path_values()
-        workspace = load_workspace(root, source, out_dir=out_dir)
+        targets = None
+        if self._source_input == (root, source) and self.target_vars:
+            targets = self._selected_targets()
+        workspace = load_workspace(root, source, out_dir=out_dir, targets=targets)
+        self._source_input = (root, source)
         self.workspace = workspace
         self._render_workspace(workspace)
 
     def _render_workspace(self, workspace: WorkspaceInfo) -> None:
         self._action_error = None
+        self._render_targets(workspace)
         tree = self.findings_tree
         for item in tree.get_children():
             tree.delete(item)
@@ -647,6 +706,8 @@ class RulecanonApp:
         self._render_diagnostics(workspace)
         if workspace.error:
             self._status("check_failed")
+        elif not workspace.selected_targets:
+            self._status("select_targets")
         else:
             self._status("blocked" if workspace.blocked else "passed")
         self._select_tab(0 if workspace.drift else 2)
@@ -677,14 +738,15 @@ class RulecanonApp:
                 "summary",
                 project=workspace.project_name,
                 rules=workspace.rules,
-                targets=len(workspace.targets),
+                targets=f"{len(workspace.selected_targets)}/{len(workspace.targets)}",
                 errors=error_count,
                 warnings=warn_count,
             )
         )
+        empty = "no_drift" if workspace.selected_targets else "select_targets"
         self._set_text(
             self.diff_widget,
-            diff_text(workspace.drift, lang=self.lang) or text(self.lang, "no_drift"),
+            diff_text(workspace.drift, lang=self.lang) or text(self.lang, empty),
         )
 
     def _show_action_error(self, detail: str) -> None:
@@ -708,10 +770,23 @@ class RulecanonApp:
 
     def generate(self) -> None:
         root, source, out_dir = self._path_values()
+        if self._source_input != (root, source):
+            self.refresh()
+            if self.target_vars:
+                self._status("review_targets")
+            return
+        selected = self._selected_targets()
+        if self.target_vars and not selected:
+            self._status("select_targets")
+            return
 
         def work() -> None:
             result = generate_project(
-                root, source, out_dir=out_dir, force=self.force_var.get()
+                root,
+                source,
+                out_dir=out_dir,
+                force=self.force_var.get(),
+                targets=selected,
             )
             self.refresh()
             if result.written:

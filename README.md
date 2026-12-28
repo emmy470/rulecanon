@@ -45,9 +45,13 @@ rulecanon-gui
 开发版会根据系统语言选择简体中文或 English，其他语言默认使用 English。点击窗口右上角的 **English** 或 **简体中文** 可随时切换，项目路径、规则源预览和本次检查结果都会保留。也可以在启动时指定语言。在源码仓库中用合成示例体验双语界面和窗口自检。
 
 ```console
-uv run rulecanon-gui examples/minimal --lang zh-CN
+uv run rulecanon-gui examples/desktop --lang zh-CN
 uv run rulecanon-gui examples/findings --lang en --smoke
 ```
+
+打开[多目标示例](examples/desktop/agents.yaml)后，所有已配置目标默认选中。只勾选 `cursor` 时，差异预览与 `rulecanon diff --source examples/desktop/agents.yaml --target cursor` 对应。勾选变化会自动重新检查，`Ctrl+G` 只生成所选目标的文件。共享规则始终参与 lint。取消全部勾选后可查看规则源诊断，生成按钮和快捷键会停用。
+
+局部生成会保留其他目标的文件，包括遗留的托管文件。全选时也会检查已停用目标的遗留文件。若所选范围包含过期文件，请先审阅并手动清理。`--force` 只允许替换所选目标的未托管文件，规则源始终受保护。
 
 也可从 [GitHub Releases](https://github.com/emmy470/rulecanon/releases/tag/v0.7.1) 下载无需 Python 环境的桌面可执行程序：
 

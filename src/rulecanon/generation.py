@@ -2,7 +2,7 @@
 
 import os
 import stat
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from difflib import unified_diff
 from pathlib import Path, PurePosixPath
@@ -39,10 +39,20 @@ class Drift:
 
 
 def plan_files(
-    source: Source, out_dir: Path | None = None, target: str | None = None
+    source: Source,
+    out_dir: Path | None = None,
+    target: str | Collection[str] | None = None,
 ) -> list[PlannedFile]:
+    """Limit rendering and obsolete-file discovery to the same target scope."""
+    selected = (target,) if isinstance(target, str) else target
+    if selected is not None:
+        if not selected:
+            raise ConfigError("select at least one target")
+        for name in selected:
+            if name not in source.config.targets:
+                raise ConfigError(f"target {name!r} is not configured in agents.yaml")
     try:
-        return _plan_files(source, out_dir, target)
+        return _plan_files(source, out_dir, selected)
     except (OSError, RuntimeError) as exc:
         raise ConfigError(
             f"{out_dir or source.path.parent}: cannot resolve output paths"
@@ -50,10 +60,8 @@ def plan_files(
 
 
 def _plan_files(
-    source: Source, out_dir: Path | None, target: str | None
+    source: Source, out_dir: Path | None, selected: Collection[str] | None
 ) -> list[PlannedFile]:
-    if target is not None and target not in source.config.targets:
-        raise ConfigError(f"target {target!r} is not configured in agents.yaml")
     root = (out_dir or source.path.parent).resolve()
     if root.exists() and not root.is_dir():
         raise ConfigError(f"{root}: output location is not a directory")
@@ -62,7 +70,7 @@ def _plan_files(
     planned: list[PlannedFile] = []
     destinations: set[str] = set()
     for name in source.config.targets:
-        if target is not None and target != name:
+        if selected is not None and name not in selected:
             continue
         adapter = TARGETS.get(name)
         if adapter is None:
@@ -89,7 +97,7 @@ def _plan_files(
             planned.append(PlannedFile(artifact, destination))
 
     for name, adapter in TARGETS.items():
-        if target is not None and target != name:
+        if selected is not None and name not in selected:
             continue
         candidates = (
             path for pattern in adapter.managed_patterns for path in root.glob(pattern)

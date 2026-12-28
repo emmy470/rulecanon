@@ -1,0 +1,14 @@
+version: 1
+project:
+  name: desktop-demo
+  description: A synthetic project for selecting desktop outputs.
+targets: [agents, claude, cursor, aider, agents-yaml]
+rules:
+  - id: run-checks
+    title: Project checks
+    body: Run the project checks before merging.
+  - id: notes
+    title: Documentation
+    scope: docs/**
+    applies_to: [cursor, agents]
+    body: Include an example when documenting a new command.

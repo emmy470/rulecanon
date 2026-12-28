@@ -40,6 +40,10 @@ _MESSAGES = {
     "source": ("规则源", "Rule source"),
     "output": ("输出目录", "Output folder"),
     "browse": ("选择…", "Browse…"),
+    "targets": ("目标", "Targets"),
+    "all_targets": ("全选", "Select all"),
+    "select_targets": ("请至少选择一个目标", "Select at least one target"),
+    "review_targets": ("请确认新规则源的目标", "Review targets for the new source"),
     "force": ("允许替换未托管文件（--force）", "Replace unmanaged files (--force)"),
     "severity": ("级别", "Level"),
     "rule": ("规则", "Rule"),
@@ -194,6 +198,7 @@ _ERRORS = {
         "作用域应为使用正斜杠的相对 glob 表达式"
     ),
     "cannot resolve output paths": "无法解析输出路径",
+    "select at least one target": "请至少选择一个目标",
     "output location is not a directory": "输出位置必须是目录",
     "cannot read as UTF-8": "无法以 UTF-8 读取",
     "output path must not traverse a link": "输出路径经过链接",
@@ -242,6 +247,8 @@ def _chinese_error(line: str) -> str:
     location = re.sub(r"\bline (\d+)$", r"第 \1 行", location)
     if reason in _ERRORS:
         return location + separator + _ERRORS[reason]
+    if match := re.fullmatch(r"target (.+) is not configured in agents.yaml", reason):
+        return f"规则源未配置目标 {match[1]}，请重新检查。"
     if reason.startswith("import supports only "):
         return f"{location} 不属于支持导入的规则文件，请检查文件名和目录。"
     if reason.startswith("Input should be a valid dictionary or instance of "):
